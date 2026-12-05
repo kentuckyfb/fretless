@@ -225,6 +225,19 @@ body {
 }
 .metronome #metronome-toggle:hover { color: #fff; }
 .metronome #metronome-toggle[aria-pressed='true'] { background: radial-gradient(circle, #426649 38%, #294730 54%, #aeed95 59%, #25342b 65%); }
+.metronome #metronome-toggle[aria-pressed='true']::before { content: none; }
+.metronome-light {
+  width: 10px;
+  height: 10px;
+  border: 1px solid #b2c5b848;
+  border-radius: 50%;
+  background: radial-gradient(circle at 39% 32%, #62796a, #233a2d 68%);
+}
+.metronome #metronome-toggle[aria-pressed='true'] .metronome-light {
+  border-color: #d8fcc0;
+  background: radial-gradient(circle at 40% 33%, #f3ffe3, #a3e578 65%, #579349);
+}
+.metronome #metronome-toggle[data-running] .metronome-light { box-shadow: 0 0 8px 2px #b0f082a8; }
 
 .control select,
 .audio-connect,

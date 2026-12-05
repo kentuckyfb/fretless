@@ -61,6 +61,7 @@ function setupMetronome() {
   const decrease = $('bpm-down');
   const increase = $('bpm-up');
   const toggle = $('metronome-toggle');
+  const players = [$('backing-playback'), $('recording-playback')];
   const minBpm = Number(input.min);
   const maxBpm = Number(input.max);
   const defaultBpm = input.valueAsNumber;
@@ -69,6 +70,8 @@ function setupMetronome() {
   let customTempo = false;
   let output;
   let timer;
+  let armed = false;
+  const playing = new Set();
 
   function setTempo(value) {
     if (Number.isFinite(value)) bpm = Math.min(maxBpm, Math.max(minBpm, Math.round(value)));
@@ -86,22 +89,20 @@ function setupMetronome() {
     clearInterval(timer);
     output?.disconnect();
     output = undefined;
-    toggle.setAttribute('aria-pressed', 'false');
-    toggle.title = 'Start metronome';
+    toggle.removeAttribute('data-running');
   }
 
-  toggle.addEventListener('click', async () => {
-    if (output) return stop();
+  async function start() {
+    if (!armed || output) return;
     let channel;
     try {
       const context = getAudioContext();
       channel = context.createGain();
       channel.connect(master);
       output = channel;
-      toggle.setAttribute('aria-pressed', 'true');
-      toggle.title = 'Stop metronome';
       if (context.state !== 'running') await context.resume();
       if (output !== channel) return;
+      toggle.setAttribute('data-running', '');
       let lastBeat = context.currentTime + 0.015 - 60 / bpm;
 
       // Schedule on the audio clock ahead of the next timer callback.
@@ -130,7 +131,28 @@ function setupMetronome() {
     } catch {
       if (output === channel) stop();
     }
+  }
+
+  toggle.addEventListener('click', () => {
+    armed = !armed;
+    toggle.setAttribute('aria-pressed', String(armed));
+    toggle.title = armed ? 'Metronome armed for playback' : 'Enable metronome during playback';
+    if (armed) getAudioContext().resume().catch(() => {});
+    else stop();
   });
+
+  for (const player of players) {
+    player.addEventListener('playing', () => {
+      playing.add(player);
+      start();
+    });
+    for (const event of ['pause', 'ended', 'emptied', 'error', 'waiting']) {
+      player.addEventListener(event, () => {
+        playing.delete(player);
+        if (!playing.size) stop();
+      });
+    }
+  }
   decrease.addEventListener('click', () => editTempo(bpm - 1));
   increase.addEventListener('click', () => editTempo(bpm + 1));
   input.addEventListener('change', () => editTempo(input.valueAsNumber));
@@ -141,7 +163,6 @@ function setupMetronome() {
 
   return (nextSong, songBpm) => {
     if (song !== nextSong) {
-      stop();
       customTempo = false;
       song = nextSong;
     }
