@@ -326,6 +326,7 @@ body {
 
 .recorder-panel {
   --record-color: #ffa59d;
+  container: recorder / inline-size;
   min-width: 0;
   align-content: center;
   padding: 7px 10px;
@@ -478,14 +479,17 @@ body {
   .workbench { padding: 5px; border-radius: 21px 9px 24px 10px; }
   .workbench-toolbar { grid-template: 'title tools' auto 'scale scale' auto / minmax(0, 1fr) auto; gap: 0 5px; padding: 0 6px 4px; }
   .recorder-panel { padding-inline: 7px; }
-  .recorder-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
-  .recorder-toolbar h2 { grid-column: 1; }
-  .recorder-actions { grid-area: 1 / 2; border-inline-start: 0; }
-  .record-controls { grid-column: 1 / -1; }
   .recorder-panel .icon-button { --icon-size: 39px; }
   .recording-take { gap: 6px; }
   .video-form > .icon-button { --icon-size: 36px; }
   .practice-panel, .video-panel { padding-inline: 7px; }
+}
+
+@container recorder (max-width: 460px) {
+  .recorder-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+  .recorder-toolbar h2 { grid-column: 1; }
+  .recorder-actions { grid-area: 1 / 2; border-inline-start: 0; }
+  .record-controls { grid-column: 1 / -1; }
 }
 
 @media (min-width: 370px) and (max-width: 740px) {

@@ -453,6 +453,10 @@
     min-inline-size: 0;
   }
   .workspace-header .workspace-tabs button { min-height: 38px; padding-inline: 6px; }
-  .workspace-header #search-form input { font-size: .875rem; }
+  .workspace-header #search-form input { font-size: 1rem; }
   .fret-panel .fret-cell { height: 40px; }
+}
+
+@media (max-width: 350px) {
+  .workspace-header { grid-template: 'brand' auto 'tabs' auto 'search' auto / minmax(0, 1fr); }
 }
