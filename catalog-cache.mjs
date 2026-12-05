@@ -8,14 +8,15 @@ const pending = new Map();
 const persistLocally = process.env.VERCEL !== '1';
 let saved = Promise.resolve();
 
-const entries = persistLocally ? await readFile(file, 'utf8').then(text => {
+const loadedEntries = persistLocally ? readFile(file, 'utf8').then(text => {
   const savedEntries = JSON.parse(text);
   return new Map(savedEntries.filter(([key, entry]) => typeof key === 'string' && entry?.until > Date.now()).slice(-limit));
-}).catch(() => new Map()) : new Map();
+}).catch(() => new Map()) : Promise.resolve(new Map());
 
-export function cachedCatalog(key, load, ttl) {
+export async function cachedCatalog(key, load, ttl) {
+  const entries = await loadedEntries;
   const entry = entries.get(key);
-  if (entry?.until > Date.now()) return Promise.resolve(entry.data);
+  if (entry?.until > Date.now()) return entry.data;
   if (pending.has(key)) return pending.get(key);
 
   const request = Promise.resolve().then(load).then(async data => {

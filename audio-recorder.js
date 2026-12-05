@@ -199,7 +199,7 @@ export function setupAudioRecorder() {
     centsOutput.textContent = (cents > 0 ? '+' : '') + cents + '¢';
     centsOutput.hidden = false;
     tunerStatus.textContent = locked ? 'In tune' : cents < 0 ? 'Flat' : 'Sharp';
-    tuner.style.setProperty('--needle', (50 + Math.max(-50, Math.min(50, cents))) + '%');
+    tuner.style.setProperty('--needle-angle', (Math.max(-50, Math.min(50, cents)) * 1.3) + 'deg');
     tuner.toggleAttribute('data-locked', locked);
     tuner.setAttribute('data-reading', '');
   }

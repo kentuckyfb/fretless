@@ -12,35 +12,35 @@
 </head>
 <body>
   <main class="shell workspace" aria-label="Fretless">
-    <div class="workspace-tabs" role="tablist" aria-label="Workspace">
-      <button type="button" id="tab-play" role="tab" aria-selected="true" aria-controls="play-view">Play</button>
-      <button type="button" id="tab-tuner" role="tab" aria-selected="false" aria-controls="tuner" tabindex="-1">Tuner</button>
-      <button type="button" id="tab-settings" role="tab" aria-selected="false" aria-controls="board-settings" tabindex="-1">Settings</button>
-    </div>
+    <header class="workspace-header">
+      <div class="workspace-tabs" role="tablist" aria-label="Workspace">
+        <button type="button" id="tab-play" role="tab" aria-selected="true" aria-controls="play-view">Play</button>
+        <button type="button" id="tab-tuner" role="tab" aria-selected="false" aria-controls="tuner" tabindex="-1">Tuner</button>
+        <button type="button" id="tab-settings" role="tab" aria-selected="false" aria-controls="board-settings" tabindex="-1">Settings</button>
+      </div>
+      <div class="search-area" id="search-area">
+        <form class="search" id="search-form" role="search">
+          <label class="visually-hidden" for="query">Song title or artist</label>
+          <input type="search" id="query" placeholder="Search a song or artist" maxlength="120" autocomplete="off" aria-controls="results">
+          <button type="submit" class="icon-button" aria-label="Search" title="Search"><span class="icon" aria-hidden="true">search</span></button>
+        </form>
+        <div class="results" id="results" hidden></div>
+        <p class="visually-hidden" id="search-status" role="status"></p>
+      </div>
+    </header>
     <div id="play-view" class="play-view" role="tabpanel" aria-labelledby="tab-play" tabindex="0">
-      <div class="workspace-top">
-        <div class="search-area" id="search-area">
-          <form class="search" id="search-form" role="search">
-            <label class="visually-hidden" for="query">Song title or artist</label>
-            <input type="search" id="query" placeholder="Search a song or artist" maxlength="120" autocomplete="off" aria-controls="results">
-            <button type="submit" class="icon-button" aria-label="Search" title="Search"><span class="icon" aria-hidden="true">search</span></button>
-          </form>
-          <div class="results" id="results" hidden></div>
-          <p class="visually-hidden" id="search-status" role="status"></p>
+      <div class="track-row">
+        <div class="track-art" aria-hidden="true">
+          <img id="track-cover" width="48" height="48" alt="" decoding="async" referrerpolicy="no-referrer" hidden>
         </div>
-        <div class="track-row">
-          <div class="track-art" aria-hidden="true">
-            <img id="track-cover" width="48" height="48" alt="" decoding="async" referrerpolicy="no-referrer" hidden>
+        <div class="track-info">
+          <h1 id="track-title" tabindex="-1">Wish You Were Here</h1>
+          <div class="track-meta">
+            <span id="track-artist">Pink Floyd</span>
+            <span id="track-key" class="track-key">G major</span>
+            <span id="track-bpm" class="track-tempo">60 BPM</span>
           </div>
-          <div class="track-info">
-            <h1 id="track-title" tabindex="-1">Wish You Were Here</h1>
-            <div class="track-meta">
-              <span id="track-artist">Pink Floyd</span>
-              <span id="track-key" class="track-key">G major</span>
-              <span id="track-bpm" class="track-tempo">60 BPM</span>
-            </div>
-            <p id="key-status" class="key-status" role="status" hidden></p>
-          </div>
+          <p id="key-status" class="key-status" role="status" hidden></p>
         </div>
       </div>
 
@@ -180,21 +180,29 @@
 
     <section id="tuner" class="tuner" role="tabpanel" aria-labelledby="tab-tuner" tabindex="0" hidden>
       <div class="tuner-display">
+        <div class="tuner-gauge" aria-hidden="true">
+          <svg viewBox="0 0 300 129" fill="none">
+            <path class="tuner-arc" d="M50.3 91.5 A110 110 0 0 1 249.7 91.5"/>
+            <path class="tuner-ticks" d="M60.3 96.2L50.3 91.5M68.0 74.0L63.3 70.3M84.6 57.2L80.8 52.5M104.4 44.5L101.8 39.1M126.6 36.7L125.3 30.8M150.0 39.0L150.0 28.0M173.4 36.7L174.7 30.8M195.6 44.5L198.2 39.1M215.4 57.2L219.2 52.5M232.0 74.0L236.7 70.3M239.7 96.2L249.7 91.5"/>
+            <path class="tuner-center" d="M150 28v15"/>
+            <path class="tuner-needle" d="M150 19v26"/>
+          </svg>
+          <div class="tuner-direction"><span>Flat</span><span>Sharp</span></div>
+        </div>
         <div class="tuner-reading">
           <button type="button" class="audio-connect" id="tuner-connect">Connect input</button>
           <strong id="tuner-note" hidden></strong>
           <div class="tuner-feedback"><span id="tuner-status"></span><output id="tuner-cents" aria-live="off" hidden></output></div>
           <p id="tuner-input-status" class="audio-status" role="status" hidden></p>
         </div>
-        <div class="tuner-gauge" aria-hidden="true"><span></span></div>
-        <div class="tuner-direction" aria-hidden="true"><span>Flat</span><span>Sharp</span></div>
       </div>
       <div class="tuner-options">
-        <div id="tuner-strings" class="tuner-strings" role="group" aria-label="Target string"></div>
+        <h2>Tuning</h2>
         <div class="tuner-controls">
           <label class="control"><span>Preset</span><select id="tuner-preset"></select></label>
           <label class="control" title="Shift in semitones"><span>Shift</span><select id="tuner-shift"></select></label>
         </div>
+        <div id="tuner-strings" class="tuner-strings" role="group" aria-label="Target string"></div>
       </div>
     </section>
 

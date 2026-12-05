@@ -591,6 +591,7 @@ function readApi(url) {
 }
 
 async function loadSong(song) {
+  showWorkspaceTab($('tab-play'));
   ++audioRevision;
   $('audio-status').textContent = '';
   const revision = ++keyRevision;
