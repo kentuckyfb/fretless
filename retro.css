@@ -172,12 +172,14 @@ body {
   border-radius: 6px;
   background: linear-gradient(#354643, #253530);
 }
-.workbench-tools > .icon-button {
+.workbench-tools > .icon-button,
+.video-form > .icon-button {
   border: 1px solid #637570;
   border-radius: 50%;
   background: radial-gradient(circle at 45% 30%, #425754, #223632);
 }
 .workbench-tools > .icon-button:hover,
+.video-form > .icon-button:hover,
 .workbench-tools > .icon-button[aria-expanded='true'] { background: #284739; color: var(--accent); }
 .fret-panel { min-width: 0; grid-column: 1 / -1; }
 .fret-scroll {
@@ -400,7 +402,17 @@ body {
 .source-preferences select { width: 63%; }
 .source-preferences .control::after { bottom: auto; }
 .source-actions > .settings-sound { width: 100%; }
-.song-settings .video-form { margin-top: 4px; }
+.song-settings .video-form {
+  margin-top: 4px;
+  padding: 3px 4px 3px 11px;
+  border-radius: 30px;
+}
+.video-form > .icon-button {
+  --icon-size: 30px;
+  color: var(--accent);
+  font: 600 1rem/1 var(--mono);
+}
+.video-form > .icon-button:focus-visible { outline-offset: 0; }
 .settings-disclosure {
   grid-column: 1 / -1;
   padding-inline: 12px;
@@ -472,6 +484,7 @@ body {
   .record-controls { grid-column: 1 / -1; }
   .recorder-panel .icon-button { --icon-size: 39px; }
   .recording-take { gap: 6px; }
+  .video-form > .icon-button { --icon-size: 36px; }
   .practice-panel, .video-panel { padding-inline: 7px; }
 }
 
