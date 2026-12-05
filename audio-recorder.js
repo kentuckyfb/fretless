@@ -30,7 +30,7 @@ async function recordingFolder(value) {
 
 export function setupAudioRecorder(reflowMenu) {
   const element = id => document.getElementById(id);
-  const menu = element('audio-panel');
+  const menu = element('board-settings');
   const summary = menu.querySelector('summary');
   const connect = element('connect-input');
   const connectLabel = element('connect-input-label');
@@ -48,8 +48,6 @@ export function setupAudioRecorder(reflowMenu) {
   const devices = navigator.mediaDevices;
   const tuner = element('tuner');
   const tunerConnect = element('tuner-connect');
-  const tunerInput = element('tuner-input');
-  const tunerDisconnect = element('tuner-disconnect');
   const tunerInputStatus = element('tuner-input-status');
   const preset = element('tuner-preset');
   const shift = element('tuner-shift');
@@ -58,7 +56,6 @@ export function setupAudioRecorder(reflowMenu) {
   const centsOutput = element('tuner-cents');
   const tunerStatus = element('tuner-status');
   const monitorButton = element('tuner-monitor');
-  const folderButton = element('choose-folder');
   const folderSetting = element('settings-record-folder');
   const saveStatus = element('record-save-status');
   const openTake = element('open-take');
@@ -112,8 +109,8 @@ export function setupAudioRecorder(reflowMenu) {
 
   function setFolder(next) {
     folder = next;
-    folderButton.title = 'Recording folder · ' + next.name;
-    folderSetting.title = folderButton.title;
+    element('record-folder-name').textContent = next.name;
+    folderSetting.title = 'Recording folder · ' + next.name;
   }
 
   recordingFolder().then(saved => {
@@ -138,7 +135,6 @@ export function setupAudioRecorder(reflowMenu) {
       if (error.name !== 'AbortError') showSaveStatus('Could not open that folder.');
     }
   }
-  folderButton.addEventListener('click', chooseFolder);
   folderSetting.addEventListener('click', chooseFolder);
 
   function highlightString(index) {
@@ -213,6 +209,8 @@ export function setupAudioRecorder(reflowMenu) {
 
   function setTargets() {
     targets = TUNINGS[preset.value].midi.slice().reverse().map(midi => midi + Number(shift.value));
+    const steps = Number(shift.value);
+    element('tuner-current').textContent = preset.selectedOptions[0].text + (steps ? ' · ' + shift.selectedOptions[0].text + ' st' : '');
     strings.replaceChildren(...['Auto', ...targets.map(noteName)].map((label, i) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -230,7 +228,7 @@ export function setupAudioRecorder(reflowMenu) {
   function setMonitoring(enabled) {
     monitor?.gain.setTargetAtTime(enabled ? 0.75 : 0, monitor.context.currentTime, 0.01);
     monitorButton.setAttribute('aria-pressed', String(enabled));
-    monitorButton.firstElementChild.textContent = enabled ? 'volume_up' : 'volume_off';
+    monitorButton.querySelector('.icon').textContent = enabled ? 'volume_up' : 'volume_off';
   }
 
   setTargets();
@@ -250,19 +248,13 @@ export function setupAudioRecorder(reflowMenu) {
     tunerConnect.hidden = Boolean(stream);
     tunerConnect.disabled = connecting;
     tunerConnect.textContent = connecting ? 'Connecting…' : 'Connect input';
-    element('tuner-input-control').hidden = !stream;
-    tunerDisconnect.hidden = !stream;
-    tunerInput.disabled = busy;
-    tunerDisconnect.disabled = busy;
     monitorButton.disabled = !monitor;
     input.disabled = busy;
     disconnect.disabled = busy;
     record.disabled = connecting || Boolean(recorder && !recording);
     recordLabel.textContent = recording ? 'Stop' : 'Record';
     record.title = recording ? 'Stop recording' : 'Start recording';
-    menu.toggleAttribute('data-recording', recording);
-    summary.title = recording ? 'Recording in progress' : 'Audio tools';
-    summary.setAttribute('aria-label', summary.title);
+    record.toggleAttribute('data-recording', recording);
     if (!recorder) time.textContent = '0:00';
     take.hidden = !takeUrl || Boolean(recorder);
     status.textContent = message;
@@ -296,8 +288,6 @@ export function setupAudioRecorder(reflowMenu) {
     }
     input.replaceChildren(...choices);
     input.value = selected;
-    tunerInput.replaceChildren(...choices.map(option => option.cloneNode(true)));
-    tunerInput.value = selected;
   }
 
   function startMeter(next) {
@@ -376,13 +366,12 @@ export function setupAudioRecorder(reflowMenu) {
       if (stream !== next) message = 'Input disconnected.';
     } catch (error) {
       input.value = stream?.getAudioTracks()[0].getSettings().deviceId ?? '';
-      tunerInput.value = input.value;
       message = inputErrors[error.name] ?? 'Could not connect to the audio input.';
     } finally {
       connecting = false;
       render(message);
       if (document.activeElement === document.body) {
-        if (trigger === tunerConnect || trigger === tunerInput) (stream ? tunerInput : tunerConnect).focus({ preventScroll: true });
+        if (trigger === tunerConnect) (stream ? summary : tunerConnect).focus({ preventScroll: true });
         else if (menu.open && (trigger === connect || trigger === input)) (stream ? input : connect).focus({ preventScroll: true });
       }
     }
@@ -400,10 +389,7 @@ export function setupAudioRecorder(reflowMenu) {
   }
 
   async function saveTake(blob, name, destination) {
-    if (!destination) {
-      showSaveStatus('Take ready to play or download.');
-      return;
-    }
+    if (!destination) return;
     const update = message => {
       if (!recorder && save.download === name) showSaveStatus(message);
     };
@@ -467,14 +453,11 @@ export function setupAudioRecorder(reflowMenu) {
   connect.addEventListener('click', () => connectInput());
   tunerConnect.addEventListener('click', () => connectInput());
   input.addEventListener('change', () => connectInput(input.value));
-  tunerInput.addEventListener('change', () => connectInput(tunerInput.value));
-  for (const [button, focus] of [[disconnect, connect], [tunerDisconnect, tunerConnect]]) {
-    button.addEventListener('click', () => {
-      releaseInput();
-      render('');
-      focus.focus({ preventScroll: true });
-    });
-  }
+  disconnect.addEventListener('click', () => {
+    releaseInput();
+    render('');
+    connect.focus({ preventScroll: true });
+  });
   record.addEventListener('click', async () => {
     if (recorder?.state === 'recording') {
       recorder.stop();

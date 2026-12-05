@@ -51,7 +51,10 @@ export function setupVideoPlayer(readApi, onSourceChanged) {
   function setForm(open) {
     form.hidden = !open;
     edit.setAttribute('aria-expanded', String(open));
-    if (!open) field.value = '';
+    if (!open) {
+      field.value = '';
+      field.setCustomValidity('');
+    }
   }
 
   function setExternal(id) {
@@ -161,7 +164,6 @@ export function setupVideoPlayer(readApi, onSourceChanged) {
   async function open() {
     const token = ++revision;
     panel.hidden = false;
-    edit.hidden = false;
     toggle.setAttribute('aria-expanded', 'true');
     toggle.setAttribute('aria-label', 'Hide video');
     toggle.title = 'Hide video';
@@ -195,12 +197,7 @@ export function setupVideoPlayer(readApi, onSourceChanged) {
   document.getElementById('video-close').addEventListener('click', () => close(true));
   panel.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
-    if (form.hidden) {
-      close(true);
-    } else {
-      setForm(false);
-      edit.focus({ preventScroll: true });
-    }
+    close(true);
   });
   edit.addEventListener('click', () => {
     setForm(form.hidden);
@@ -211,15 +208,18 @@ export function setupVideoPlayer(readApi, onSourceChanged) {
     revision++;
     const id = youtubeId(field.value);
     if (!id) {
-      setMessage('Enter a YouTube video link.');
+      field.setCustomValidity('Enter a YouTube video link.');
+      field.reportValidity();
       field.focus();
       return;
     }
     try { localStorage.setItem(storageKey(), id); } catch { /* Playback still works without storage. */ }
     original = video(id, 'YouTube · your link', 'Your link');
     blocked.delete(id);
-    play(queue());
+    toggle.focus({ preventScroll: true });
+    open();
   });
+  field.addEventListener('input', () => field.setCustomValidity(''));
 
   return {
     setSong(next) {

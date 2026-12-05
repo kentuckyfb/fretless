@@ -281,7 +281,7 @@ function renderSources() {
     }
     return [group];
   }));
-  if (!sourcesPanel.hidden) positionToolMenu(sourcesPanel);
+  positionOpenToolMenu();
 }
 
 function renderTrack() {
@@ -665,7 +665,7 @@ function showSearch(songs, message = '', query = '') {
   if (query) rows.push(button('result result-action', `Find tabs and chords for “${query}”`, () => {
     const [title, artist = ''] = query.split(/\s+[-–—]\s+/, 2);
     loadSong({ title, artist, catalog: { label: 'Manual entry' }, keyStatus: 'Choose a key below or analyze an audio file.' });
-    $('tab-provider').focus();
+    $('track-title').focus({ preventScroll: true });
   }));
   $('results').replaceChildren(...rows);
   $('results').hidden = !rows.length;
@@ -749,78 +749,41 @@ $('search-area').addEventListener('keydown', event => {
   if (event.key === 'Escape') { $('query').focus(); closeSearch(); }
 });
 const labels = $('board-labels');
-const boardMenus = [labels, $('board-settings'), $('audio-panel')];
-const sources = $('sources');
-const sourcesButton = $('sources-button');
-const sourcesPanel = $('sources-popover');
-let sourcesPinned = false;
+const settings = $('board-settings');
+const settingsMenu = settings.querySelector('.tool-menu');
+const settingsTrigger = settings.querySelector('summary');
 
-function positionToolMenu(panel) {
-  const host = panel.offsetParent;
+function positionOpenToolMenu() {
+  if (!settings.open) return;
+  const host = settingsMenu.offsetParent;
   if (!host) return;
   const { top, bottom } = host.getBoundingClientRect();
   const viewportTop = window.visualViewport?.offsetTop ?? 0;
   const viewportBottom = viewportTop + (window.visualViewport?.height ?? window.innerHeight);
   const above = top - viewportTop - 8;
   const below = viewportBottom - bottom - 8;
-  const openAbove = below < Math.min(340, panel.scrollHeight + 2) && above > below;
-  panel.dataset.placement = openAbove ? 'above' : 'below';
-  panel.style.setProperty('--menu-room', Math.max(0, openAbove ? above : below) + 'px');
+  const openAbove = below < Math.min(490, settingsMenu.scrollHeight + 2) && above > below;
+  settingsMenu.dataset.placement = openAbove ? 'above' : 'below';
+  settingsMenu.style.setProperty('--menu-room', Math.max(0, openAbove ? above : below) + 'px');
 }
 
-function setSourcesOpen(open) {
-  sourcesPanel.hidden = !open;
-  sourcesButton.setAttribute('aria-expanded', String(open));
-  if (open) positionToolMenu(sourcesPanel);
-  else sourcesPinned = false;
-}
-
-for (const menu of boardMenus) {
-  menu.addEventListener('toggle', () => {
-    if (!menu.open) return;
-    setSourcesOpen(false);
-    positionToolMenu(menu.querySelector('.tool-menu'));
-  });
-  menu.addEventListener('focusout', event => {
-    if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
-  });
-}
-sources.addEventListener('pointerenter', event => {
-  if (event.pointerType === 'mouse' && !boardMenus.some(menu => menu.open)) setSourcesOpen(true);
+settings.addEventListener('toggle', event => {
+  if (event.target === settings && settings.open) settingsMenu.scrollTop = 0;
+  positionOpenToolMenu();
+}, true);
+settings.addEventListener('focusout', event => {
+  if (event.relatedTarget && !settings.contains(event.relatedTarget)) settings.open = false;
 });
-sources.addEventListener('pointerleave', () => {
-  if (!sourcesPinned && !sourcesPanel.contains(document.activeElement)) setSourcesOpen(false);
-});
-sources.addEventListener('focusout', event => {
-  if (event.relatedTarget && !sources.contains(event.relatedTarget) && !sources.matches(':hover')) setSourcesOpen(false);
-});
-sourcesButton.addEventListener('click', () => {
-  for (const menu of boardMenus) menu.open = false;
-  sourcesPinned = !sourcesPinned;
-  setSourcesOpen(sourcesPinned);
-});
-document.querySelector('.workbench-tools').addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || event.defaultPrevented) return;
+settings.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.defaultPrevented || !settings.open) return;
   if (CSS.supports('selector(select:open)') && event.target.closest('select:open')) return;
-  const menu = boardMenus.find(item => item.open);
-  if (menu) {
-    menu.open = false;
-    menu.querySelector('summary').focus({ preventScroll: true });
-  } else if (!sourcesPanel.hidden) {
-    setSourcesOpen(false);
-    sourcesButton.focus({ preventScroll: true });
-  }
+  settings.open = false;
+  settingsTrigger.focus({ preventScroll: true });
 });
 document.addEventListener('pointerdown', event => {
   if (!$('search-area').contains(event.target)) closeSearch();
-  for (const menu of boardMenus) if (!menu.contains(event.target)) menu.open = false;
-  if (!sources.contains(event.target)) setSourcesOpen(false);
+  if (!settings.contains(event.target)) settings.open = false;
 });
-
-function positionOpenToolMenu() {
-  const panel = sourcesPanel.hidden ? boardMenus.find(menu => menu.open)?.querySelector('.tool-menu') : sourcesPanel;
-  if (panel) positionToolMenu(panel);
-}
 window.addEventListener('resize', positionOpenToolMenu);
 window.addEventListener('scroll', positionOpenToolMenu, { passive: true });
 setupAudioRecorder(positionOpenToolMenu);
@@ -878,7 +841,6 @@ $('range').addEventListener('change', () => {
 });
 labels.addEventListener('change', event => {
   state.labelMode = event.target.value;
-  $('labels-icon').textContent = state.labelMode === 'off' ? 'visibility_off' : 'visibility';
   renderBoard();
 });
 $('chord-section').addEventListener('change', () => {

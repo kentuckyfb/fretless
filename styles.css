@@ -66,7 +66,6 @@ h1, h2, h3, p { margin: 0; }
 }
 .icon-button:hover { color: var(--ink); background: var(--hover); }
 .icon-button[aria-expanded='true'], .board-popover[open] > summary { color: var(--accent); background: var(--accent-wash); }
-.source-icon { display: grid; place-items: center; width: 15px; height: 15px; border: 1px solid currentColor; border-radius: 50%; font: 650 .67rem/1 var(--mono); }
 .video-icon { display: grid; place-items: center; width: 19px; height: 13px; border: 1.5px solid currentColor; }
 .video-icon::before { content: ''; border-block: 3px solid transparent; border-left: 5px solid currentColor; margin-left: 1px; }
 .link-icon { position: relative; width: 18px; height: 12px; transform: rotate(-40deg); }
@@ -153,9 +152,6 @@ h1, h2, h3, p { margin: 0; }
 #root { width: 73px; }
 #scale { width: 145px; }
 .workbench-tools { grid-area: tools; display: flex; align-items: center; justify-self: end; }
-.tool-group { display: flex; align-items: center; }
-.tool-group + .tool-group { margin-left: 6px; }
-.tool-group + .tool-group::before { content: ''; height: 18px; width: 1px; margin-right: 6px; background: var(--line); }
 
 .control { position: relative; display: inline-flex; align-items: center; gap: 7px; max-width: 100%; color: var(--muted); font-size: .875rem; white-space: nowrap; }
 .control select { min-height: 31px; max-width: 100%; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font-size: .8125rem; font-weight: 570; }
@@ -191,7 +187,7 @@ h1, h2, h3, p { margin: 0; }
   .control select option:hover, .control select option:focus-visible { background: var(--hover); }
 }
 
-.sources, .board-popover { position: relative; }
+.board-popover { position: relative; }
 .board-popover summary { list-style: none; }
 .board-popover summary::-webkit-details-marker { display: none; }
 .tool-menu {
@@ -213,21 +209,21 @@ h1, h2, h3, p { margin: 0; }
   box-shadow: var(--shadow);
 }
 .tool-menu[data-placement='above'] { inset-block-start: auto; inset-block-end: 100%; }
-.label-menu { --menu-width: 154px; }
-.label-option { display: flex; align-items: center; justify-content: space-between; gap: 7px; min-height: 34px; padding: 4px 8px; cursor: pointer; color: var(--ink); font-size: .8125rem; }
-.label-option:has(input:checked) { color: var(--accent); background: var(--accent-wash); }
-.label-option:has(input:checked)::after { content: ''; width: 10px; height: 6px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: translateY(-1px) rotate(-45deg); }
-.label-option:hover { background: var(--hover); }
-.label-option:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
-.settings-menu { --menu-width: 203px; display: grid; gap: 5px; padding: 8px; }
-.settings-menu .control { justify-content: space-between; padding-left: 3px; }
-.settings-menu select { width: 109px; background: var(--surface); }
+.settings-menu { --menu-width: 328px; display: grid; gap: 9px; padding: 10px; max-height: min(490px, var(--menu-room, 70dvh)); }
+.settings-group { display: grid; gap: 4px; min-width: 0; }
+.settings-group + .settings-group { padding-top: 8px; border-top: 1px solid var(--line); }
+.settings-group h3 { padding-inline: 4px; color: var(--ink); font-size: .75rem; font-weight: 680; }
+.settings-menu .control { justify-content: space-between; padding-left: 5px; }
+.settings-menu select { width: 48%; min-width: 0; background: var(--surface); }
+.settings-menu #recording-input { width: 100%; }
+.settings-disclosure { color: var(--muted); font-size: .8125rem; }
+.settings-disclosure > summary { padding: 8px 5px; list-style: revert; list-style-position: inside; }
+#sources-list { padding-inline: 5px; }
+#record-folder-name { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); }
 .settings-sound { display: flex; justify-content: space-between; align-items: center; min-height: 34px; padding-inline: 3px 8px; border: 0; background: transparent; color: var(--muted); font-size: .875rem; }
 .settings-sound[aria-pressed='true'] .icon { color: var(--accent); }
 .settings-sound:hover { background: var(--hover); }
-#audio-panel { --record-color: #f391a2; }
-.audio-content { --menu-width: 284px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 6px; }
-.audio-toolbar, .input-controls, .recording-take { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.input-controls, .recording-take { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .audio-connect, .record-button {
   display: inline-flex;
   align-items: center;
@@ -246,8 +242,7 @@ h1, h2, h3, p { margin: 0; }
 .input-controls .control { flex: 1; min-width: 0; }
 .input-controls select { width: 100%; min-width: 0; min-height: var(--icon-size); background: var(--surface); text-overflow: ellipsis; }
 .tuner { display: grid; gap: 6px; min-width: 0; padding-top: 4px; border-top: 1px solid var(--line); }
-.tuner-header, .tuner-controls { flex-wrap: wrap; }
-.tuner-controls { display: flex; align-items: center; gap: 4px; }
+.tuner-current { color: var(--muted); font-size: .8125rem; }
 .tuner-input { width: min(100%, 290px); }
 #tuner-monitor[aria-pressed='true'] { color: var(--accent); background: var(--accent-wash); }
 .tuner-display { display: grid; grid-template-columns: minmax(0, 560px); justify-content: center; align-items: center; gap: 7px; padding: 9px 12px 6px; border: 1px solid var(--line); background: var(--surface); }
@@ -269,25 +264,38 @@ h1, h2, h3, p { margin: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .tuner-gauge span { transition: left 160ms ease-out; }
 }
-.recorder-panel { display: grid; gap: 4px; min-width: 0; padding-top: 4px; border-top: 1px solid var(--line); }
-.recorder-actions { display: flex; }
-.recorder-panel .record-controls, .recorder-panel .recording-take { width: min(100%, 520px); }
-.backing-track { border-left: 2px solid var(--accent); }
-.audio-toolbar > .upload-button { border-left-color: var(--line); }
+.recorder-panel {
+  --record-color: #f391a2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.recorder-panel > * { grid-column: 1 / -1; }
+.recorder-panel > .panel-top { flex-wrap: wrap; }
+.recorder-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.recorder-file { display: inline-flex; align-items: center; min-height: 32px; padding-inline: 8px; color: var(--muted); font-size: .8125rem; }
+.recorder-file:hover { color: var(--ink); background: var(--hover); }
+@media (min-width: 700px) {
+  .recorder-panel:has(#recording-take:not([hidden])):has(#backing-track:not([hidden])) > .recording-take { grid-column: auto; }
+}
+.recording-take { padding-inline: 4px; border: 1px solid var(--line); }
+.backing-track { border-left-color: var(--accent); }
 .record-controls {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   padding-right: 8px;
-  background: var(--surface);
+  background: var(--raised);
 }
-.record-button { min-width: 79px; background: transparent; }
+.record-button { min-width: 86px; justify-content: center; background: var(--accent-wash); }
+.record-button[data-recording] { color: var(--record-color); }
+.record-button[data-recording] .record-mark { border-radius: 0; }
 .record-button:hover { background: var(--hover); }
 .record-mark { width: 9px; height: 9px; border-radius: 50%; background: var(--record-color); }
-#audio-panel[data-recording] .record-mark { width: 10px; height: 10px; border-radius: 0; }
-#audio-panel[data-recording] > summary { position: relative; color: var(--record-color); }
-#audio-panel[data-recording] > summary::after { content: ''; position: absolute; inset: 6px 6px auto auto; width: 5px; height: 5px; border-radius: 50%; background: var(--record-color); }
 #input-level { width: 100%; height: 8px; }
 #input-level::-webkit-meter-bar { border: 0; border-radius: 0; background: var(--line); }
 #input-level::-webkit-meter-optimum-value { border-radius: 0; background: var(--accent); }
@@ -301,10 +309,6 @@ h1, h2, h3, p { margin: 0; }
 .upload-button { position: relative; overflow: hidden; cursor: pointer; }
 .upload-button:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
 .upload-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.sources-list { --menu-width: 288px; padding: 9px 11px; }
-.sources-list > .control { width: 100%; justify-content: space-between; gap: 8px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-.sources-list select { min-width: 0; background: var(--surface); }
-.sources-list .control::after { top: 12px; }
 .source-group + .source-group { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--line); }
 .source-group h3 { margin-bottom: 2px; color: var(--muted); font-size: .75rem; font-weight: 640; }
 .source-entry { padding-block: 2px; overflow-wrap: anywhere; font-size: .875rem; }
@@ -443,7 +447,7 @@ h1, h2, h3, p { margin: 0; }
   .search input { font-size: 1rem; }
   .scale-controls select, .practice-tools select { min-height: 34px; }
   .metronome { --tempo-height: 32px; }
-  .control select option, .label-option { min-height: 37px; }
+  .control select option { min-height: 37px; }
 }
 @media (max-width: 430px) {
   :root { --gutter: 12px; }
@@ -456,6 +460,4 @@ h1, h2, h3, p { margin: 0; }
 @media (max-width: 350px) {
   :root { --icon-size: 34px; }
   .workbench-toolbar { column-gap: 4px; }
-  .tool-group + .tool-group { margin-left: 4px; }
-  .tool-group + .tool-group::before { margin-right: 4px; }
 }
