@@ -43,6 +43,8 @@ export function setupAudioRecorder() {
   const connectLabel = element('connect-input-label');
   const inputControls = element('input-controls');
   const input = element('recording-input');
+  const channelControl = element('input-channel-control');
+  const inputChannel = element('input-channel');
   const disconnect = element('disconnect-input');
   const record = element('record-toggle');
   const level = element('input-level');
@@ -76,6 +78,10 @@ export function setupAudioRecorder() {
   const savedAudio = readPreference('audio', {});
 
   let stream;
+  let recordingStream;
+  let activeInput = '';
+  let channelKey = '';
+  let routeChannel;
   let connecting = false;
   let recorder;
   let startedAt = 0;
@@ -89,6 +95,7 @@ export function setupAudioRecorder() {
   let targets;
   let selectedString = Number.isInteger(savedAudio.string) && savedAudio.string >= -1 && savedAudio.string < 6 ? savedAudio.string : -1;
   let preferredInput = typeof savedAudio.input === 'string' ? savedAudio.input : '';
+  const preferredChannels = new Map(Object.entries(savedAudio.channels ?? {}));
   let preferredMonitoring = savedAudio.monitoring === true;
   let lastPitch = 0;
   const recentPitches = [];
@@ -98,7 +105,7 @@ export function setupAudioRecorder() {
   function saveAudioPreferences() {
     writePreference('audio', {
       preset: preset.value, shift: shift.value, string: selectedString,
-      input: preferredInput, monitoring: preferredMonitoring,
+      input: preferredInput, monitoring: preferredMonitoring, channels: Object.fromEntries(preferredChannels),
     });
   }
 
@@ -334,11 +341,13 @@ export function setupAudioRecorder() {
     connect.disabled = connecting;
     connectLabel.textContent = connecting ? 'Connecting…' : 'Connect';
     inputControls.hidden = !stream;
+    channelControl.hidden = !routeChannel;
     tunerConnect.hidden = Boolean(stream);
     tunerConnect.disabled = connecting;
     tunerConnect.textContent = connecting ? 'Connecting…' : 'Connect input';
     monitorButton.disabled = !monitor;
     input.disabled = busy;
+    inputChannel.disabled = busy;
     disconnect.disabled = busy;
     record.disabled = connecting || finalizing || Boolean(recorder && !recording);
     record.title = recording ? 'Stop recording' : finalizing ? 'Saving take' : 'Start recording';
@@ -371,23 +380,25 @@ export function setupAudioRecorder() {
     const current = stream;
     if (!current) return;
     const track = current.getAudioTracks()[0];
-    const selected = track.getSettings().deviceId ?? '';
     let listed = [];
     try { listed = await devices.enumerateDevices(); } catch { /* Keep the active input in the list. */ }
     if (stream !== current) return;
-    const inputs = listed.filter(device => device.kind === 'audioinput' && device.deviceId);
-    const choices = inputs.map((device, index) => new Option(device.label || 'Input ' + (index + 1), device.deviceId));
-    if (!choices.some(option => option.value === selected)) {
-      choices.unshift(new Option(track.label || 'Default input', selected));
+    const inputs = listed.filter(device => device.kind === 'audioinput' && device.deviceId && device.deviceId !== 'default');
+    const choices = [new Option('System default', ''), ...inputs.map((device, index) =>
+      new Option(device.label || 'Input ' + (index + 1), device.deviceId))];
+    if (activeInput && !choices.some(option => option.value === activeInput)) {
+      choices.push(new Option(track.label || 'Connected input', activeInput));
     }
     input.replaceChildren(...choices);
-    input.value = selected;
-    input.title = input.selectedOptions[0]?.text ?? '';
+    input.value = activeInput;
+    input.title = !activeInput && track.label ? 'System default · ' + track.label : input.selectedOptions[0]?.text ?? '';
   }
 
-  function startMeter(next) {
+  function startMeter(next, channels) {
     let context;
     let analyser;
+    let mono;
+    recordingStream = next;
     try {
       context = new AudioContext({ latencyHint: 'interactive' });
       analyser = context.createAnalyser();
@@ -398,6 +409,39 @@ export function setupAudioRecorder() {
       monitor = context.createGain();
       monitor.gain.value = 0;
       source.connect(monitor).connect(context.destination);
+      if (channels > 1) {
+        try {
+          const splitter = context.createChannelSplitter(channels);
+          mono = new MediaStreamAudioDestinationNode(context, { channelCount: 1, channelCountMode: 'explicit' });
+          routeChannel = channel => {
+            source.disconnect();
+            splitter.disconnect();
+            if (channel === 'all') {
+              source.connect(analyser);
+              source.connect(monitor);
+              recordingStream = next;
+            } else {
+              source.connect(splitter);
+              splitter.connect(analyser, Number(channel));
+              splitter.connect(monitor, Number(channel));
+              splitter.connect(mono, Number(channel));
+              recordingStream = mono.stream;
+            }
+          };
+          inputChannel.replaceChildren(new Option('All channels', 'all'), ...Array.from({ length: channels }, (_, index) =>
+            new Option('Channel ' + (index + 1), index)));
+          inputChannel.value = preferredChannels.get(channelKey) ?? 'all';
+          if (!inputChannel.value) inputChannel.value = 'all';
+          routeChannel(inputChannel.value);
+        } catch {
+          // Keep using the device stream if channel routing is unavailable.
+          source.disconnect();
+          source.connect(analyser);
+          source.connect(monitor);
+          routeChannel = undefined;
+          recordingStream = next;
+        }
+      }
       context.resume().catch(() => {});
     } catch {
       // Recording does not depend on Web Audio.
@@ -420,18 +464,22 @@ export function setupAudioRecorder() {
     }, 30);
     stopMeter = () => {
       clearInterval(timer);
+      for (const track of mono?.stream.getTracks() ?? []) track.stop();
       context?.close().catch(() => {});
       level.value = 0;
     };
   }
 
   function releaseInput() {
+    if (recorder?.state === 'recording') recorder.stop();
     setMonitoring(false);
     monitor = undefined;
     stopMeter?.();
     stopMeter = undefined;
     for (const track of stream?.getTracks() ?? []) track.stop();
     stream = undefined;
+    recordingStream = undefined;
+    routeChannel = undefined;
     showPitch();
   }
 
@@ -444,12 +492,13 @@ export function setupAudioRecorder() {
     let message = '';
     try {
       const audio = { channelCount: { ideal: 2 }, latency: { ideal: 0.01 }, echoCancellation: false, noiseSuppression: false, autoGainControl: false };
-      const requestedInput = deviceId ?? preferredInput;
+      let requestedInput = deviceId ?? preferredInput;
       if (requestedInput) audio.deviceId = { exact: requestedInput };
       const next = await devices.getUserMedia({ audio }).catch(error => {
         if (deviceId !== undefined || !requestedInput || !['NotFoundError', 'OverconstrainedError'].includes(error.name)) throw error;
         delete audio.deviceId;
         preferredInput = '';
+        requestedInput = '';
         saveAudioPreferences();
         return devices.getUserMedia({ audio });
       });
@@ -460,7 +509,11 @@ export function setupAudioRecorder() {
       }
       releaseInput();
       stream = next;
-      startMeter(next);
+      activeInput = requestedInput === 'default' ? '' : requestedInput;
+      const settings = track.getSettings();
+      channelKey = settings.deviceId || activeInput || track.label;
+      const channels = Number.isInteger(settings.channelCount) ? Math.min(settings.channelCount, 32) : 1;
+      startMeter(next, channels);
       if (monitor) setMonitoring(preferredMonitoring);
       if (deviceId !== undefined) {
         preferredInput = deviceId;
@@ -475,7 +528,7 @@ export function setupAudioRecorder() {
       await refreshInputs();
       if (stream !== next) message = 'Input disconnected.';
     } catch (error) {
-      input.value = stream?.getAudioTracks()[0].getSettings().deviceId ?? '';
+      input.value = activeInput;
       message = inputErrors[error.name] ?? 'Could not connect to the audio input.';
     } finally {
       connecting = false;
@@ -584,7 +637,7 @@ export function setupAudioRecorder() {
   function startRecording() {
     try {
       const destination = folder;
-      const active = new MediaRecorder(stream);
+      const active = new MediaRecorder(recordingStream ?? stream);
       const chunks = [];
       let failed = false;
       active.addEventListener('dataavailable', event => {
@@ -630,6 +683,13 @@ export function setupAudioRecorder() {
   connect.addEventListener('click', () => connectInput());
   tunerConnect.addEventListener('click', () => connectInput());
   input.addEventListener('change', () => connectInput(input.value));
+  inputChannel.addEventListener('change', () => {
+    if (!routeChannel || recorder) return;
+    routeChannel(inputChannel.value);
+    preferredChannels.set(channelKey, inputChannel.value);
+    saveAudioPreferences();
+    showPitch();
+  });
   disconnect.addEventListener('click', () => {
     releaseInput();
     render('');
