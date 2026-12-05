@@ -47,6 +47,110 @@ function options(element, entries) {
   element.replaceChildren(...entries.map(([value, label]) => new Option(label, value)));
 }
 
+function getAudioContext() {
+  if (!audio) {
+    audio = new AudioContext();
+    master = audio.createGain();
+    master.connect(audio.destination);
+  }
+  return audio;
+}
+
+function setupMetronome() {
+  const input = $('metronome-bpm');
+  const decrease = $('bpm-down');
+  const increase = $('bpm-up');
+  const toggle = $('metronome-toggle');
+  const minBpm = Number(input.min);
+  const maxBpm = Number(input.max);
+  const defaultBpm = input.valueAsNumber;
+  let bpm = defaultBpm;
+  let song;
+  let customTempo = false;
+  let output;
+  let timer;
+
+  function setTempo(value) {
+    if (Number.isFinite(value)) bpm = Math.min(maxBpm, Math.max(minBpm, Math.round(value)));
+    input.value = bpm;
+    decrease.disabled = bpm === minBpm;
+    increase.disabled = bpm === maxBpm;
+  }
+
+  function editTempo(value) {
+    if (Number.isFinite(value)) customTempo = true;
+    setTempo(value);
+  }
+
+  function stop() {
+    clearInterval(timer);
+    output?.disconnect();
+    output = undefined;
+    toggle.setAttribute('aria-pressed', 'false');
+    toggle.title = 'Start metronome';
+  }
+
+  toggle.addEventListener('click', async () => {
+    if (output) return stop();
+    let channel;
+    try {
+      const context = getAudioContext();
+      channel = context.createGain();
+      channel.connect(master);
+      output = channel;
+      toggle.setAttribute('aria-pressed', 'true');
+      toggle.title = 'Stop metronome';
+      if (context.state !== 'running') await context.resume();
+      if (output !== channel) return;
+      let lastBeat = context.currentTime + 0.015 - 60 / bpm;
+
+      // Schedule on the audio clock ahead of the next timer callback.
+      function tick() {
+        const now = context.currentTime;
+        const time = Math.max(lastBeat + 60 / bpm, now + 0.01);
+        if (time > now + 0.1) return;
+        lastBeat = time;
+        const click = context.createOscillator();
+        const envelope = context.createGain();
+        click.frequency.value = 1200;
+        envelope.gain.setValueAtTime(0.0001, time);
+        envelope.gain.exponentialRampToValueAtTime(0.16, time + 0.002);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, time + 0.034);
+        click.connect(envelope).connect(channel);
+        click.onended = () => {
+          click.disconnect();
+          envelope.disconnect();
+        };
+        click.start(time);
+        click.stop(time + 0.036);
+      }
+
+      tick();
+      timer = setInterval(tick, 25);
+    } catch {
+      if (output === channel) stop();
+    }
+  });
+  decrease.addEventListener('click', () => editTempo(bpm - 1));
+  increase.addEventListener('click', () => editTempo(bpm + 1));
+  input.addEventListener('change', () => editTempo(input.valueAsNumber));
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter') editTempo(input.valueAsNumber);
+  });
+  window.addEventListener('pagehide', stop);
+
+  return (nextSong, songBpm) => {
+    if (song !== nextSong) {
+      stop();
+      customTempo = false;
+      song = nextSong;
+    }
+    if (!customTempo && document.activeElement !== input) {
+      setTempo(Number(songBpm) > 0 ? Number(songBpm) : defaultBpm);
+    }
+  };
+}
+
 function noteAudio(midi, time, length, volume) {
   const osc = audio.createOscillator();
   const filter = audio.createBiquadFilter();
@@ -85,12 +189,8 @@ async function play(notes, step = 0.32, length = 0.48, volume = 0.17) {
   const token = playback;
   if (state.sound) {
     try {
-      if (!audio) {
-        audio = new AudioContext();
-        master = audio.createGain();
-        master.connect(audio.destination);
-      }
-      if (audio.state !== 'running') await audio.resume();
+      const context = getAudioContext();
+      if (context.state !== 'running') await context.resume();
       if (token !== playback) return;
       const start = audio.currentTime + 0.02;
       notes.forEach((note, index) => {
@@ -205,6 +305,7 @@ function renderTrack() {
   $('track-key').hidden = state.root == null;
   $('track-bpm').textContent = key.bpm ? `${key.bpm} BPM` : '';
   $('track-bpm').hidden = !key.bpm;
+  updateMetronomeTempo(song, key.bpm);
   renderProvider('key', song.keySources ?? [], state.keyProvider);
   $('key-status').textContent = state.keyStatus;
   $('key-status').hidden = !state.keyStatus;
@@ -843,4 +944,5 @@ $('audio-file').addEventListener('change', async () => {
 });
 
 const videoPlayer = setupVideoPlayer(readApi, renderSources);
+const updateMetronomeTempo = setupMetronome();
 render();

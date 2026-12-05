@@ -312,7 +312,34 @@ h1, h2, h3, p { margin: 0; }
 .chord-indicator { display: inline-flex; align-items: center; gap: 5px; color: var(--chord); font-size: .8125rem; }
 .chord-indicator::before { content: ''; height: 8px; width: 8px; border: 1.5px solid var(--chord); border-radius: 50%; }
 #play-scale, #play-tab { color: var(--accent); }
-#play-scale { margin-left: auto; }
+.metronome {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  padding-left: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.metronome-icon { color: var(--muted); }
+.bpm-step { font-size: 1rem; line-height: 1; }
+#metronome-bpm {
+  appearance: textfield;
+  width: 3.3ch;
+  height: var(--icon-size);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: center;
+  font: 650 .875rem var(--mono);
+}
+#metronome-bpm::-webkit-inner-spin-button,
+#metronome-bpm::-webkit-outer-spin-button { appearance: none; margin: 0; }
+#metronome-bpm:focus-visible { outline-offset: -2px; }
+#metronome-toggle { border-left-color: var(--line); color: var(--accent); }
+#metronome-toggle[aria-pressed='true'] { background: var(--accent-wash); }
+#metronome-toggle[aria-pressed='true'] .icon { display: none; }
+#metronome-toggle[aria-pressed='true']::before { content: ''; width: 9px; height: 9px; background: currentColor; }
 
 .study-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--section-gap); }
 .video-panel { display: grid; justify-self: center; gap: 4px; width: min(100%, 560px); }
