@@ -44,11 +44,11 @@ export function setupAudioRecorder() {
   const input = element('recording-input');
   const disconnect = element('disconnect-input');
   const record = element('record-toggle');
-  const recordLabel = element('record-label');
   const level = element('input-level');
   const time = element('record-time');
   const take = element('recording-take');
   const playback = element('recording-playback');
+  const takeSeek = element('take-seek');
   const save = element('save-recording');
   const takeSelect = element('recorded-takes');
   const removeTake = element('remove-take');
@@ -91,6 +91,54 @@ export function setupAudioRecorder() {
   let folder;
   let backingUrl;
 
+  function clock(seconds) {
+    const elapsed = Math.floor(seconds);
+    return Math.floor(elapsed / 60) + ':' + String(elapsed % 60).padStart(2, '0');
+  }
+
+  function bindTransport(audio, button, seek, counter, name, available, fallbackDuration = () => 0) {
+    function sync() {
+      const ready = available();
+      const playing = ready && !audio.paused && !audio.ended;
+      const label = (playing ? 'Pause ' : 'Play ') + name;
+      button.disabled = !ready;
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.toggleAttribute('data-playing', playing);
+      const buffered = audio.buffered;
+      const bufferedEnd = buffered.length ? buffered.end(buffered.length - 1) : 0;
+      const duration = ready ? (Number.isFinite(audio.duration) ? audio.duration : fallbackDuration() || bufferedEnd) : 0;
+      seek.disabled = duration <= 0;
+      seek.max = duration;
+      seek.value = Math.min(duration, audio.currentTime);
+      const progress = duration > 0 ? Number(seek.value) / duration * 100 : 0;
+      seek.style.setProperty('--position', progress + '%');
+      if (ready) counter.textContent = clock(audio.currentTime);
+    }
+    for (const event of ['loadedmetadata', 'durationchange', 'progress', 'timeupdate', 'play', 'pause', 'ended', 'emptied']) {
+      audio.addEventListener(event, sync);
+    }
+    button.addEventListener('click', () => {
+      if (audio.paused || audio.ended) {
+        audio.play().catch(error => {
+          if (error.name !== 'AbortError') showSaveStatus('Could not play this ' + name + '.');
+        });
+      } else {
+        audio.pause();
+      }
+    });
+    seek.addEventListener('input', () => {
+      audio.currentTime = Number(seek.value);
+      sync();
+    });
+    return sync;
+  }
+
+  const syncTake = bindTransport(playback, element('take-play'), takeSeek, time, 'take',
+    () => Boolean(currentTake && !recorder && !finalizing), () => currentTake?.duration ?? 0);
+  const syncBacking = bindTransport(backingPlayback, element('backing-play'), element('backing-seek'),
+    element('backing-time'), 'backing track', () => !backingTrack.hidden);
+
   function clearBacking() {
     backingPlayback.pause();
     backingPlayback.removeAttribute('src');
@@ -98,6 +146,8 @@ export function setupAudioRecorder() {
     if (backingUrl) URL.revokeObjectURL(backingUrl);
     backingUrl = undefined;
     backingTrack.hidden = true;
+    element('backing-time').textContent = '0:00';
+    syncBacking();
   }
 
   openBacking.addEventListener('change', () => {
@@ -108,6 +158,7 @@ export function setupAudioRecorder() {
     backingPlayback.src = backingUrl;
     backingPlayback.title = file.name;
     backingTrack.hidden = false;
+    syncBacking();
     openBacking.value = '';
   });
   element('close-backing').addEventListener('click', () => {
@@ -273,12 +324,17 @@ export function setupAudioRecorder() {
     input.disabled = busy;
     disconnect.disabled = busy;
     record.disabled = connecting || finalizing || Boolean(recorder && !recording);
-    recordLabel.textContent = recording ? 'Stop' : finalizing ? 'Saving…' : 'Record';
-    record.title = recording ? 'Stop recording' : 'Start recording';
+    record.title = recording ? 'Stop recording' : finalizing ? 'Saving take' : 'Start recording';
+    record.setAttribute('aria-label', record.title);
     record.toggleAttribute('data-recording', recording);
     element('tab-play').toggleAttribute('data-recording', recording);
     if (!recorder) time.textContent = '0:00';
     take.hidden = !currentTake || Boolean(recorder) || finalizing;
+    save.hidden = take.hidden;
+    removeTake.hidden = take.hidden;
+    takeSeek.hidden = take.hidden;
+    level.hidden = !take.hidden;
+    syncTake();
     status.textContent = message;
     status.hidden = !message;
     tunerInputStatus.textContent = message;
@@ -341,8 +397,7 @@ export function setupAudioRecorder() {
         level.value = Math.max(0, 1 + (20 * Math.log10(peak)) / 60);
       }
       if (recorder?.state === 'recording') {
-        const seconds = Math.floor((performance.now() - startedAt) / 1000);
-        const elapsed = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+        const elapsed = clock((performance.now() - startedAt) / 1000);
         if (time.textContent !== elapsed) time.textContent = elapsed;
       }
     }, 30);
@@ -511,6 +566,7 @@ export function setupAudioRecorder() {
         render('Recording failed. Try reconnecting the input.');
       });
       active.addEventListener('stop', async () => {
+        const duration = (performance.now() - startedAt) / 1000;
         recorder = undefined;
         const blob = new Blob(chunks, { type: active.mimeType || chunks[0]?.type });
         if (failed || !blob.size) {
@@ -519,7 +575,7 @@ export function setupAudioRecorder() {
         }
         finalizing = true;
         render();
-        const item = { blob, created: Date.now(), token: crypto.randomUUID().slice(0, 8) };
+        const item = { blob, duration, created: Date.now(), token: crypto.randomUUID().slice(0, 8) };
         try {
           item.id = await recordingStore('takes', 'readwrite', store => store.add(item));
         } catch {
