@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#34393f">
+  <meta name="theme-color" content="#141a19">
   <meta name="description" content="Find a song’s key, map it on the guitar fretboard, and practice with tabs and chord shapes.">
   <title>Fretless</title>
   <link rel="icon" href="data:,">
@@ -31,18 +31,34 @@
       </div>
     </header>
     <div id="play-view" class="play-view" role="tabpanel" aria-labelledby="tab-play" tabindex="0">
-      <div class="track-row">
-        <div class="track-art" aria-hidden="true">
-          <img id="track-cover" width="48" height="48" alt="" decoding="async" referrerpolicy="no-referrer" hidden>
-        </div>
-        <div class="track-info">
-          <h1 id="track-title" tabindex="-1">Wish You Were Here</h1>
-          <div class="track-meta">
-            <span id="track-artist">Pink Floyd</span>
-            <span id="track-key" class="track-key">G major</span>
-            <span id="track-bpm" class="track-tempo">60 BPM</span>
+      <div class="track-deck">
+        <div class="track-row">
+          <div class="track-art" aria-hidden="true">
+            <img id="track-cover" width="48" height="48" alt="" decoding="async" referrerpolicy="no-referrer" hidden>
           </div>
-          <p id="key-status" class="key-status" role="status" hidden></p>
+          <div class="track-info">
+            <h1 id="track-title" tabindex="-1">Wish You Were Here</h1>
+            <div class="track-meta">
+              <span id="track-artist">Pink Floyd</span>
+              <span id="track-key" class="track-key">G major</span>
+              <span id="track-bpm" class="track-tempo">60 BPM</span>
+            </div>
+            <p id="key-status" class="key-status" role="status" hidden></p>
+          </div>
+        </div>
+        <div class="tempo-pod">
+          <div class="metronome" role="group" aria-label="Metronome">
+            <svg class="metronome-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+              <path d="M3 17h14l-3.5-8M11.5 4h-3L3 17m7-4 6-9M6 15h8"/>
+            </svg>
+            <button type="button" id="bpm-down" class="icon-button" title="Decrease BPM" aria-label="Decrease BPM"><span class="bpm-step" aria-hidden="true">−</span></button>
+            <div class="tempo-display">
+              <input type="number" id="metronome-bpm" min="20" max="300" step="1" value="120" inputmode="numeric" title="Beats per minute" aria-label="Metronome BPM">
+              <span aria-hidden="true">BPM</span>
+            </div>
+            <button type="button" id="bpm-up" class="icon-button" title="Increase BPM" aria-label="Increase BPM"><span class="bpm-step" aria-hidden="true">+</span></button>
+            <button type="button" id="metronome-toggle" class="icon-button" aria-label="Metronome playback" aria-pressed="false" title="Start metronome"><span class="icon" aria-hidden="true">play_arrow</span></button>
+          </div>
         </div>
       </div>
 
@@ -52,15 +68,6 @@
           <div class="scale-controls">
             <label class="control"><span class="visually-hidden">Root note</span><select id="root"></select></label>
             <label class="control"><span class="visually-hidden">Scale type</span><select id="scale"></select></label>
-            <div class="metronome" role="group" aria-label="Metronome">
-              <svg class="metronome-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-                <path d="M3 17h14l-3.5-8M11.5 4h-3L3 17m7-4 6-9M6 15h8"/>
-              </svg>
-              <button type="button" id="bpm-down" class="icon-button" title="Decrease BPM" aria-label="Decrease BPM"><span class="bpm-step" aria-hidden="true">−</span></button>
-              <input type="number" id="metronome-bpm" min="20" max="300" step="1" value="120" inputmode="numeric" title="Beats per minute" aria-label="Metronome BPM">
-              <button type="button" id="bpm-up" class="icon-button" title="Increase BPM" aria-label="Increase BPM"><span class="bpm-step" aria-hidden="true">+</span></button>
-              <button type="button" id="metronome-toggle" class="icon-button" aria-label="Metronome playback" aria-pressed="false" title="Start metronome"><span class="icon" aria-hidden="true">play_arrow</span></button>
-            </div>
           </div>
           <div class="workbench-tools">
             <button id="video-toggle" type="button" class="icon-button" aria-label="Show video" aria-controls="video-panel" aria-expanded="false" title="Show video"><span class="video-icon" aria-hidden="true"></span></button>
