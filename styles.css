@@ -52,14 +52,14 @@ h1, h2, h3, p { margin: 0; }
 .workspace { --section-gap: 16px; display: grid; gap: var(--section-gap); min-width: 0; }
 .workspace-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 360px);
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 316px);
+  min-height: 49px;
   gap: 8px 18px;
   border-bottom: 1px solid var(--line);
 }
-.workspace-tabs { display: flex; gap: 4px; min-width: 0; }
+.workspace-tabs { display: flex; align-items: stretch; gap: 4px; min-width: 0; }
 @media (max-width: 540px) {
-  .workspace-header { grid-template-columns: minmax(0, 1fr); padding-bottom: 8px; }
+  .workspace-header { grid-template-columns: minmax(0, 1fr); gap: 7px; padding-bottom: 9px; }
   .workspace-header .search-area { justify-self: end; width: 100%; }
 }
 .workspace-tabs button {
@@ -130,7 +130,7 @@ h1, h2, h3, p { margin: 0; }
 .track-key::before, .track-tempo::before { content: '·'; color: var(--muted); margin-right: 8px; }
 .key-status { margin-top: 3px; font-size: .8125rem; color: var(--muted); }
 
-.search-area { position: relative; min-width: 0; }
+.search-area { position: relative; align-self: center; min-width: 0; }
 .search {
   display: flex;
   align-items: center;
@@ -144,6 +144,16 @@ h1, h2, h3, p { margin: 0; }
 .search:focus-within { border-color: var(--accent); }
 .search input { flex: 1; min-width: 0; padding: 4px 0; border: 0; background: transparent; color: var(--ink); outline: 0; font-size: .9rem; }
 .search input::placeholder { color: var(--muted); }
+#search-form { gap: 3px; min-height: 34px; padding-inline: 2px 9px; background: var(--raised); }
+#search-form .icon-button { order: -1; flex-basis: 31px; width: 31px; height: 32px; }
+#search-form .icon { width: 16px; font-size: 16px; }
+#search-form input { padding: 4px 0; font-size: .8125rem; }
+#search-form:focus-within .icon-button { color: var(--accent); }
+@media (max-width: 540px) {
+  #search-form { min-height: 40px; }
+  #search-form .icon-button { flex-basis: 36px; width: 36px; height: 38px; }
+  #search-form input { font-size: 1rem; }
+}
 .results {
   position: absolute;
   inset: calc(100% + 4px) 0 auto;
