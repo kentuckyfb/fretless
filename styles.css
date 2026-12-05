@@ -266,6 +266,13 @@ h1, h2, h3, p { margin: 0; }
 .tuner[data-reading] .tuner-gauge span { display: block; }
 .tuner[data-locked] .tuner-gauge span { background: var(--chord); }
 .tuner[data-locked] :is(#tuner-note, #tuner-status) { color: var(--chord); }
+@media (prefers-reduced-motion: no-preference) {
+  .tuner-gauge span { transition: left 160ms ease-out; }
+}
+.recorder-panel { display: grid; gap: 4px; min-width: 0; padding-top: 4px; border-top: 1px solid var(--line); }
+.recorder-actions { display: flex; }
+.recorder-panel .record-controls, .recorder-panel .recording-take { width: min(100%, 520px); }
+.backing-track { border-left: 2px solid var(--accent); }
 .audio-toolbar > .upload-button { border-left-color: var(--line); }
 .record-controls {
   display: grid;

@@ -8,6 +8,26 @@ const inputErrors = {
   OverconstrainedError: 'Choose an available input.',
 };
 
+async function recordingFolder(value) {
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open('fretless-recordings', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('settings');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = db.transaction('settings', value ? 'readwrite' : 'readonly');
+      const settings = transaction.objectStore('settings');
+      const request = value ? settings.put(value, 'folder') : settings.get('folder');
+      transaction.oncomplete = () => resolve(request.result);
+      transaction.onabort = () => reject(transaction.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export function setupAudioRecorder(reflowMenu) {
   const element = id => document.getElementById(id);
   const menu = element('audio-panel');
@@ -17,7 +37,6 @@ export function setupAudioRecorder(reflowMenu) {
   const inputControls = element('input-controls');
   const input = element('recording-input');
   const disconnect = element('disconnect-input');
-  const recordControls = element('record-controls');
   const record = element('record-toggle');
   const recordLabel = element('record-label');
   const level = element('input-level');
@@ -39,6 +58,13 @@ export function setupAudioRecorder(reflowMenu) {
   const centsOutput = element('tuner-cents');
   const tunerStatus = element('tuner-status');
   const monitorButton = element('tuner-monitor');
+  const folderButton = element('choose-folder');
+  const folderSetting = element('settings-record-folder');
+  const saveStatus = element('record-save-status');
+  const openTake = element('open-take');
+  const openBacking = element('open-backing');
+  const backingTrack = element('backing-track');
+  const backingPlayback = element('backing-playback');
 
   let stream;
   let connecting = false;
@@ -50,6 +76,70 @@ export function setupAudioRecorder(reflowMenu) {
   let smoothedMidi;
   let targets;
   let selectedString = -1;
+  let lastPitch = 0;
+  const recentPitches = [];
+  let folder;
+  let backingUrl;
+
+  function clearBacking() {
+    backingPlayback.pause();
+    backingPlayback.removeAttribute('src');
+    backingPlayback.load();
+    if (backingUrl) URL.revokeObjectURL(backingUrl);
+    backingUrl = undefined;
+    backingTrack.hidden = true;
+  }
+
+  openBacking.addEventListener('change', () => {
+    const file = openBacking.files[0];
+    if (!file) return;
+    clearBacking();
+    backingUrl = URL.createObjectURL(file);
+    backingPlayback.src = backingUrl;
+    backingPlayback.title = file.name;
+    backingTrack.hidden = false;
+    openBacking.value = '';
+  });
+  element('close-backing').addEventListener('click', () => {
+    clearBacking();
+    openBacking.focus({ preventScroll: true });
+  });
+
+  function showSaveStatus(message) {
+    saveStatus.textContent = message;
+    saveStatus.hidden = !message;
+  }
+
+  function setFolder(next) {
+    folder = next;
+    folderButton.title = 'Recording folder · ' + next.name;
+    folderSetting.title = folderButton.title;
+  }
+
+  recordingFolder().then(saved => {
+    if (saved && !folder) setFolder(saved);
+  }).catch(() => {});
+
+  async function chooseFolder() {
+    if (!window.showDirectoryPicker) {
+      showSaveStatus('Use Download to save a take in this browser.');
+      return;
+    }
+    try {
+      const next = await window.showDirectoryPicker({ id: 'fretless-takes', mode: 'readwrite' });
+      setFolder(next);
+      try {
+        await recordingFolder(next);
+        showSaveStatus('Saving to ' + next.name);
+      } catch {
+        showSaveStatus('Saving to ' + next.name + ' for this session.');
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') showSaveStatus('Could not open that folder.');
+    }
+  }
+  folderButton.addEventListener('click', chooseFolder);
+  folderSetting.addEventListener('click', chooseFolder);
 
   function highlightString(index) {
     Array.from(strings.children).forEach((button, i) => {
@@ -65,8 +155,9 @@ export function setupAudioRecorder(reflowMenu) {
   }));
   shift.value = '0';
 
-  function showPitch(hz) {
-    if (!hz) {
+  function showPitch(midi) {
+    if (midi === undefined) {
+      recentPitches.length = 0;
       smoothedMidi = undefined;
       note.textContent = selectedString < 0 ? '—' : noteName(targets[selectedString]);
       centsOutput.textContent = '—';
@@ -76,14 +167,23 @@ export function setupAudioRecorder(reflowMenu) {
       highlightString(-1);
       return;
     }
-    const midi = 69 + 12 * Math.log2(hz / 440);
-    smoothedMidi = Math.abs(midi - smoothedMidi) < 0.45 ? (smoothedMidi + midi) / 2 : midi;
     const index = selectedString < 0
-      ? targets.reduce((nearest, candidate, i) => Math.abs(candidate - smoothedMidi) < Math.abs(targets[nearest] - smoothedMidi) ? i : nearest, 0)
+      ? targets.reduce((nearest, candidate, i) => Math.abs(candidate - midi) < Math.abs(targets[nearest] - midi) ? i : nearest, 0)
       : selectedString;
     const target = targets[index];
+    if (Math.abs(midi - target) > 1.8) {
+      smoothedMidi = undefined;
+      note.textContent = selectedString < 0 ? '—' : noteName(target);
+      centsOutput.textContent = '—';
+      tunerStatus.textContent = selectedString < 0 ? 'Pluck one string' : 'Pluck ' + noteName(target);
+      tuner.removeAttribute('data-locked');
+      tuner.removeAttribute('data-reading');
+      highlightString(-1);
+      return;
+    }
+    smoothedMidi = Math.abs(midi - smoothedMidi) < 0.8 ? smoothedMidi + 0.24 * (midi - smoothedMidi) : midi;
     const cents = Math.round((smoothedMidi - target) * 100);
-    const locked = Math.abs(cents) <= 3;
+    const locked = Math.abs(cents) <= (tuner.hasAttribute('data-locked') ? 6 : 3);
     note.textContent = noteName(target);
     highlightString(index);
     centsOutput.textContent = (cents > 0 ? '+' : '') + cents + '¢';
@@ -91,6 +191,20 @@ export function setupAudioRecorder(reflowMenu) {
     tuner.style.setProperty('--needle', (50 + Math.max(-50, Math.min(50, cents))) + '%');
     tuner.toggleAttribute('data-locked', locked);
     tuner.setAttribute('data-reading', '');
+  }
+
+  function readPitch(hz) {
+    const now = performance.now();
+    if (!hz) {
+      if (now - lastPitch > 450 && recentPitches.length) showPitch();
+      return;
+    }
+    lastPitch = now;
+    recentPitches.push(69 + 12 * Math.log2(hz / 440));
+    if (recentPitches.length > 5) recentPitches.shift();
+    if (recentPitches.length < 3) return;
+    const sorted = recentPitches.slice().sort((a, b) => a - b);
+    showPitch(sorted[Math.floor(sorted.length / 2)]);
   }
 
   function noteName(midi) {
@@ -133,7 +247,6 @@ export function setupAudioRecorder(reflowMenu) {
     connect.disabled = connecting;
     connectLabel.textContent = connecting ? 'Connecting…' : 'Connect input';
     inputControls.hidden = !stream;
-    recordControls.hidden = !stream;
     tunerConnect.hidden = Boolean(stream);
     tunerConnect.disabled = connecting;
     tunerConnect.textContent = connecting ? 'Connecting…' : 'Connect input';
@@ -156,6 +269,7 @@ export function setupAudioRecorder(reflowMenu) {
     status.hidden = !message;
     tunerInputStatus.textContent = message;
     tunerInputStatus.hidden = !message;
+    if (message) showSaveStatus(message);
     reflowMenu();
   }
 
@@ -163,6 +277,7 @@ export function setupAudioRecorder(reflowMenu) {
     render('Recording is unavailable in this browser.');
     connect.disabled = true;
     tunerConnect.disabled = true;
+    record.disabled = true;
     return;
   }
 
@@ -206,7 +321,7 @@ export function setupAudioRecorder(reflowMenu) {
     const timer = setInterval(() => {
       if (analyser) {
         analyser.getFloatTimeDomainData(samples);
-        showPitch(guitarPitch(samples, context.sampleRate));
+        readPitch(guitarPitch(samples, context.sampleRate));
         let peak = 0;
         for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
         level.value = Math.max(0, 1 + (20 * Math.log10(peak)) / 60);
@@ -273,18 +388,54 @@ export function setupAudioRecorder(reflowMenu) {
     }
   }
 
-  function showTake(blob) {
+  function showTake(blob, name) {
     if (takeUrl) URL.revokeObjectURL(takeUrl);
     takeUrl = URL.createObjectURL(blob);
     playback.src = takeUrl;
     save.href = takeUrl;
     const container = blob.type.split(';')[0].split('/')[1];
     const extension = { webm: 'webm', ogg: 'ogg', mp4: 'm4a', wav: 'wav' }[container] ?? 'audio';
-    save.download = 'fretless-take.' + extension;
+    save.download = name ?? ('fretless-' + new Date().toISOString().replace(/[:.]/g, '-') + '-' + crypto.randomUUID().slice(0, 8) + '.' + extension);
+    return save.download;
   }
+
+  async function saveTake(blob, name, destination) {
+    if (!destination) {
+      showSaveStatus('Take ready to play or download.');
+      return;
+    }
+    const update = message => {
+      if (!recorder && save.download === name) showSaveStatus(message);
+    };
+    update('Saving…');
+    try {
+      const file = await destination.getFileHandle(name, { create: true });
+      const writer = await file.createWritable();
+      try {
+        await writer.write(blob);
+        await writer.close();
+      } catch (error) {
+        await writer.abort().catch(() => {});
+        throw error;
+      }
+      update('Saved to ' + destination.name);
+    } catch {
+      update('Could not save to ' + destination.name + '. Use Download or choose the folder again.');
+    }
+  }
+  openTake.addEventListener('change', () => {
+    const file = openTake.files[0];
+    if (file) {
+      showTake(file, file.name);
+      render('');
+      showSaveStatus('');
+    }
+    openTake.value = '';
+  });
 
   function startRecording() {
     try {
+      const destination = folder;
       const active = new MediaRecorder(stream);
       const chunks = [];
       let failed = false;
@@ -298,12 +449,13 @@ export function setupAudioRecorder(reflowMenu) {
       active.addEventListener('stop', () => {
         recorder = undefined;
         const blob = new Blob(chunks, { type: active.mimeType || chunks[0]?.type });
-        if (!failed && blob.size) showTake(blob);
+        if (!failed && blob.size) saveTake(blob, showTake(blob), destination);
         if (failed || !stream) render();
         else render(blob.size ? '' : 'No audio was captured. Try recording again.');
       }, { once: true });
       playback.pause();
       active.start();
+      showSaveStatus('');
       recorder = active;
       startedAt = performance.now();
       render('');
@@ -323,12 +475,13 @@ export function setupAudioRecorder(reflowMenu) {
       focus.focus({ preventScroll: true });
     });
   }
-  record.addEventListener('click', () => {
+  record.addEventListener('click', async () => {
     if (recorder?.state === 'recording') {
       recorder.stop();
       render();
-    } else if (stream && !recorder) {
-      startRecording();
+    } else if (!recorder && !connecting) {
+      if (!stream) await connectInput();
+      if (stream && !recorder) startRecording();
     }
   });
   devices.addEventListener('devicechange', refreshInputs);
