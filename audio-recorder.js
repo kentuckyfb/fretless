@@ -146,7 +146,7 @@ export function setupAudioRecorder() {
   preset.replaceChildren(...Object.entries(TUNINGS).map(([id, tuning]) => new Option(tuning.name, id)));
   shift.replaceChildren(...Array.from({ length: 11 }, (_, i) => {
     const steps = i - 5;
-    return new Option(steps > 0 ? '+' + steps : String(steps), steps);
+    return new Option((steps > 0 ? '+' + steps : String(steps)) + ' st', steps);
   }));
   shift.value = '0';
 
@@ -154,9 +154,10 @@ export function setupAudioRecorder() {
     if (midi === undefined) {
       recentPitches.length = 0;
       smoothedMidi = undefined;
-      note.textContent = selectedString < 0 ? '—' : noteName(targets[selectedString]);
-      centsOutput.textContent = '—';
-      tunerStatus.textContent = stream ? 'Pluck one string' : 'Connect input';
+      note.hidden = selectedString < 0 || !stream;
+      note.textContent = selectedString < 0 ? '' : noteName(targets[selectedString]);
+      centsOutput.hidden = true;
+      tunerStatus.textContent = stream ? 'Pluck one string' : '';
       tuner.removeAttribute('data-locked');
       tuner.removeAttribute('data-reading');
       highlightString(-1);
@@ -168,8 +169,9 @@ export function setupAudioRecorder() {
     const target = targets[index];
     if (Math.abs(midi - target) > 1.8) {
       smoothedMidi = undefined;
-      note.textContent = selectedString < 0 ? '—' : noteName(target);
-      centsOutput.textContent = '—';
+      note.hidden = selectedString < 0;
+      note.textContent = selectedString < 0 ? '' : noteName(target);
+      centsOutput.hidden = true;
       tunerStatus.textContent = selectedString < 0 ? 'Pluck one string' : 'Pluck ' + noteName(target);
       tuner.removeAttribute('data-locked');
       tuner.removeAttribute('data-reading');
@@ -180,8 +182,10 @@ export function setupAudioRecorder() {
     const cents = Math.round((smoothedMidi - target) * 100);
     const locked = Math.abs(cents) <= (tuner.hasAttribute('data-locked') ? 6 : 3);
     note.textContent = noteName(target);
+    note.hidden = false;
     highlightString(index);
     centsOutput.textContent = (cents > 0 ? '+' : '') + cents + '¢';
+    centsOutput.hidden = false;
     tunerStatus.textContent = locked ? 'In tune' : cents < 0 ? 'Flat' : 'Sharp';
     tuner.style.setProperty('--needle', (50 + Math.max(-50, Math.min(50, cents))) + '%');
     tuner.toggleAttribute('data-locked', locked);

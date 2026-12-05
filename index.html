@@ -173,23 +173,23 @@
     </div>
 
     <section id="tuner" class="tuner" role="tabpanel" aria-labelledby="tab-tuner" tabindex="0" hidden>
-      <div class="panel-top tuner-header">
-        <h2 id="tuner-title">Tuner</h2>
+      <div class="tuner-display">
+        <div class="tuner-reading">
+          <button type="button" class="audio-connect" id="tuner-connect">Connect input</button>
+          <strong id="tuner-note" hidden></strong>
+          <div class="tuner-feedback"><span id="tuner-status"></span><output id="tuner-cents" aria-live="off" hidden></output></div>
+          <p id="tuner-input-status" class="audio-status" role="status" hidden></p>
+        </div>
+        <div class="tuner-gauge" aria-hidden="true"><span></span></div>
+        <div class="tuner-direction" aria-hidden="true"><span>Flat</span><span>Sharp</span></div>
+      </div>
+      <div class="tuner-options">
+        <div id="tuner-strings" class="tuner-strings" role="group" aria-label="Target string"></div>
         <div class="tuner-controls">
-          <label class="control"><span class="visually-hidden">Preset</span><select id="tuner-preset"></select></label>
-          <label class="control"><span class="visually-hidden">Shift (semitones)</span><select id="tuner-shift"></select></label>
+          <label class="control"><span>Preset</span><select id="tuner-preset"></select></label>
+          <label class="control" title="Shift in semitones"><span>Shift</span><select id="tuner-shift"></select></label>
         </div>
       </div>
-      <div class="tuner-display">
-        <div id="tuner-strings" class="tuner-strings" role="group" aria-label="Target string"></div>
-        <div class="tuner-reading"><span id="tuner-status">Connect input</span><strong id="tuner-note">—</strong><output id="tuner-cents" aria-live="off">—</output></div>
-        <div class="tuner-gauge" aria-hidden="true"><span></span></div>
-        <div class="tuner-direction" aria-hidden="true"><span>♭</span><span>♯</span></div>
-      </div>
-      <div class="input-controls tuner-input">
-        <button type="button" class="audio-connect" id="tuner-connect">Connect input</button>
-      </div>
-      <p id="tuner-input-status" class="audio-status" role="status" hidden></p>
     </section>
 
     <section id="board-settings" class="settings-view" role="tabpanel" aria-labelledby="tab-settings" tabindex="0" hidden>
