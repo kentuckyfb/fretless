@@ -66,6 +66,8 @@ export function setupAudioRecorder() {
   const monitorButton = element('tuner-monitor');
   const folderSetting = element('settings-record-folder');
   const saveStatus = element('record-save-status');
+  const recordingFeedback = element('record-feedback');
+  const recordingInputSettings = element('record-input-settings');
   const openTake = element('open-take');
   const openBacking = element('open-backing');
   const backingTrack = element('backing-track');
@@ -113,9 +115,16 @@ export function setupAudioRecorder() {
     openBacking.focus({ preventScroll: true });
   });
 
-  function showSaveStatus(message) {
+  recordingInputSettings.addEventListener('click', () => {
+    element('tab-settings').click();
+    (stream ? input : connect).focus({ preventScroll: true });
+  });
+
+  function showSaveStatus(message, inputIssue = false) {
     saveStatus.textContent = message;
-    saveStatus.hidden = !message;
+    recordingFeedback.hidden = !message;
+    recordingFeedback.toggleAttribute('data-input-issue', inputIssue);
+    recordingInputSettings.hidden = !inputIssue;
   }
 
   function setFolder(next) {
@@ -274,7 +283,7 @@ export function setupAudioRecorder() {
     status.hidden = !message;
     tunerInputStatus.textContent = message;
     tunerInputStatus.hidden = !message;
-    if (message) showSaveStatus(message);
+    if (message) showSaveStatus(message, !stream && Boolean(devices?.getUserMedia && window.MediaRecorder));
   }
 
   if (!devices?.getUserMedia || !window.MediaRecorder) {
@@ -358,6 +367,7 @@ export function setupAudioRecorder() {
     if (connecting || recorder) return;
     const trigger = document.activeElement;
     connecting = true;
+    showSaveStatus('');
     render('');
     let message = '';
     try {

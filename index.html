@@ -79,8 +79,13 @@
       </section>
 
       <section class="recorder-panel" aria-labelledby="record-title">
-        <div class="panel-top">
+        <div class="recorder-toolbar">
           <h2 id="record-title">Recordings</h2>
+          <div id="record-controls" class="record-controls">
+            <button type="button" id="record-toggle" class="record-button" title="Start recording"><span class="record-mark" aria-hidden="true"></span><span id="record-label">Record</span></button>
+            <meter id="input-level" min="0" max="1" value="0" aria-label="Input level"></meter>
+            <span id="record-time" role="timer">0:00</span>
+          </div>
           <div class="recorder-actions">
             <label class="recorder-file upload-button">Backing track
               <input type="file" accept="audio/*,.webm,.m4a,.ogg" id="open-backing">
@@ -90,10 +95,9 @@
             </label>
           </div>
         </div>
-        <div id="record-controls" class="record-controls">
-          <button type="button" id="record-toggle" class="record-button" title="Start recording"><span class="record-mark" aria-hidden="true"></span><span id="record-label">Record</span></button>
-          <meter id="input-level" min="0" max="1" value="0" aria-label="Input level"></meter>
-          <span id="record-time" role="timer">0:00</span>
+        <div id="record-feedback" class="record-feedback" hidden>
+          <p id="record-save-status" role="status"></p>
+          <button type="button" id="record-input-settings" hidden>Audio settings</button>
         </div>
         <div id="recording-take" class="recording-take take-player" hidden>
           <div class="take-bar">
@@ -113,7 +117,6 @@
           <audio id="backing-playback" controls preload="metadata" aria-label="Backing track"></audio>
           <button type="button" id="close-backing" class="icon-button" aria-label="Remove backing track" title="Remove backing track"><span class="icon" aria-hidden="true">close</span></button>
         </div>
-        <p id="record-save-status" class="audio-status" role="status" hidden></p>
       </section>
 
       <div class="study-grid">
