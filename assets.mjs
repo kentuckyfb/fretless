@@ -1,0 +1,17 @@
+export const assets = new Map([
+  ['/', ['index.html', 'text/html']],
+  ['/styles.css', ['styles.css', 'text/css']],
+  ['/app.js', ['app.js', 'text/javascript']],
+  ['/music.js', ['music.js', 'text/javascript']],
+  ['/songs.js', ['songs.js', 'text/javascript']],
+  ['/search.js', ['search.js', 'text/javascript']],
+  ['/youtube.js', ['youtube.js', 'text/javascript']],
+  ['/video-player.js', ['video-player.js', 'text/javascript']],
+  ['/audio-analysis.js', ['audio-analysis.js', 'text/javascript']],
+  ['/audio-recorder.js', ['audio-recorder.js', 'text/javascript']],
+  ['/icons.woff2', ['icons.woff2', 'font/woff2']],
+  ['/vendor/alphaTab.mjs', ['node_modules/@coderline/alphatab/dist/alphaTab.min.mjs', 'text/javascript']],
+  ['/vendor/alphaTab.core.min.mjs', ['node_modules/@coderline/alphatab/dist/alphaTab.core.min.mjs', 'text/javascript']],
+  ['/vendor/font/Bravura.woff2', ['node_modules/@coderline/alphatab/dist/font/Bravura.woff2', 'font/woff2']],
+  ['/vendor/font/Bravura.woff', ['node_modules/@coderline/alphatab/dist/font/Bravura.woff', 'font/woff']],
+]);

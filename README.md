@@ -13,6 +13,10 @@ node server.mjs
 
 Open [http://127.0.0.1:5174](http://127.0.0.1:5174). No API key is required. Set `PORT` before starting if you need a different port.
 
+## Deploy to Vercel
+
+Import the repository from its root. The checked-in configuration runs `npm run build`, serves the site from `dist`, and deploys the three catalog endpoints from `api/`. Vercel uses an in-memory catalog cache per instance.
+
 ## Practice
 
 - Search by title and artist, or start with a built-in song. Select the recording you want if the catalog returns multiple versions.
@@ -22,7 +26,7 @@ Open [http://127.0.0.1:5174](http://127.0.0.1:5174). No API key is required. Set
 - Use the video icon in the fretboard toolbar to start or close YouTube playback. If the original upload blocks embedding, a labeled live performance or lesson plays when available. **Settings → Change YouTube link** lets you load a different video.
 - Select a chord shape to hear the voicing and highlight its chord tones. Use the original practice phrase to try the scale in context.
 - Use the folder icon in **Tab** to open a complete Guitar Pro, MusicXML, or plain-text tab. Choose a track when the score has multiple fretted instruments. Files stay on your device.
-- Press **Record** in **Play → Recordings**. Choose your guitar interface in **Settings**, where you can also pick a folder to save new takes automatically. Play or download a take from **Recordings**.
+- Press **Record** in **Play → Recordings**. Takes are numbered and kept in your browser. Choose a take to play, download, or remove it from the browser. Choose your guitar interface and an optional folder for automatic local exports in **Settings**.
 - Use the external-link icons for published tabs and chord charts. Traditional arrangements have complete melody tabs built in. Other built-in exercises are labeled **Scale exercise**.
 - Open **Settings → Source details** to see the recording, key, tab, and chord sources. Use the source selectors to compare available estimates and arrangements. Search links find more published options when an exact tab or chart is unavailable in the app.
 - If a key is missing or sounds off, set the root and scale yourself or estimate the key from a local audio file. Audio files are processed by the browser and stay on your device.

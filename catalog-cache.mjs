@@ -5,12 +5,13 @@ const file = new URL('catalog-cache-v1.json', directory);
 const temporary = new URL(`catalog-cache-${process.pid}.tmp`, directory);
 const limit = 250;
 const pending = new Map();
+const persistLocally = process.env.VERCEL !== '1';
 let saved = Promise.resolve();
 
-const entries = await readFile(file, 'utf8').then(text => {
+const entries = persistLocally ? await readFile(file, 'utf8').then(text => {
   const savedEntries = JSON.parse(text);
   return new Map(savedEntries.filter(([key, entry]) => typeof key === 'string' && entry?.until > Date.now()).slice(-limit));
-}).catch(() => new Map());
+}).catch(() => new Map()) : new Map();
 
 export function cachedCatalog(key, load, ttl) {
   const entry = entries.get(key);
@@ -21,6 +22,7 @@ export function cachedCatalog(key, load, ttl) {
     entries.delete(key);
     entries.set(key, { data, until: Date.now() + ttl(data) });
     if (entries.size > limit) entries.delete(entries.keys().next().value);
+    if (!persistLocally) return data;
 
     saved = saved.then(async () => {
       await mkdir(directory, { recursive: true });

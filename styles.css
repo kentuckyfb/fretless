@@ -342,9 +342,18 @@ h1, h2, h3, p { margin: 0; }
 .recorder-file { display: inline-flex; align-items: center; min-height: 32px; padding-inline: 8px; color: var(--muted); font-size: .8125rem; }
 .recorder-file:hover { color: var(--ink); background: var(--hover); }
 @media (min-width: 700px) {
+  .recorder-panel > .panel-top { grid-column: 1; justify-content: flex-start; gap: 14px; }
+  .recorder-panel > .record-controls { grid-column: 2; align-self: center; }
   .recorder-panel:has(#recording-take:not([hidden])):has(#backing-track:not([hidden])) > .recording-take { grid-column: auto; }
 }
 .recording-take { padding-inline: 4px; border: 1px solid var(--line); }
+.take-player { display: grid; gap: 2px; padding: 4px 6px; min-width: 0; }
+.take-bar { display: flex; align-items: center; gap: 3px; min-width: 0; }
+.take-bar .control { flex: 1; min-width: 0; }
+.take-bar select { appearance: none; width: 100%; min-width: 0; padding: 0 24px 0 6px; text-overflow: ellipsis; }
+.take-bar .control::after { content: ''; }
+.take-player audio { width: 100%; }
+#remove-take:hover { color: var(--record-color); }
 .backing-track { border-left-color: var(--accent); }
 .record-controls {
   display: grid;

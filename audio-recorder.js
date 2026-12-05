@@ -8,24 +8,31 @@ const inputErrors = {
   OverconstrainedError: 'Choose an available input.',
 };
 
-async function recordingFolder(value) {
+async function recordingStore(name, mode, operate) {
   const db = await new Promise((resolve, reject) => {
-    const request = indexedDB.open('fretless-recordings', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('settings');
+    const request = indexedDB.open('fretless-recordings', 2);
+    request.onupgradeneeded = event => {
+      if (event.oldVersion < 1) request.result.createObjectStore('settings');
+      if (event.oldVersion < 2) request.result.createObjectStore('takes', { keyPath: 'id', autoIncrement: true });
+    };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
   try {
     return await new Promise((resolve, reject) => {
-      const transaction = db.transaction('settings', value ? 'readwrite' : 'readonly');
-      const settings = transaction.objectStore('settings');
-      const request = value ? settings.put(value, 'folder') : settings.get('folder');
+      const transaction = db.transaction(name, mode);
+      const request = operate(transaction.objectStore(name));
       transaction.oncomplete = () => resolve(request.result);
       transaction.onabort = () => reject(transaction.error);
     });
   } finally {
     db.close();
   }
+}
+
+function recordingFolder(value) {
+  return recordingStore('settings', value ? 'readwrite' : 'readonly', store =>
+    value ? store.put(value, 'folder') : store.get('folder'));
 }
 
 export function setupAudioRecorder() {
@@ -43,6 +50,8 @@ export function setupAudioRecorder() {
   const take = element('recording-take');
   const playback = element('recording-playback');
   const save = element('save-recording');
+  const takeSelect = element('recorded-takes');
+  const removeTake = element('remove-take');
   const status = element('recorder-status');
   const devices = navigator.mediaDevices;
   const tuner = element('tuner');
@@ -68,6 +77,9 @@ export function setupAudioRecorder() {
   let startedAt = 0;
   let stopMeter;
   let takeUrl;
+  const takes = new Map();
+  let currentTake;
+  let finalizing = false;
   let monitor;
   let smoothedMidi;
   let targets;
@@ -240,7 +252,7 @@ export function setupAudioRecorder() {
 
   function render(message = status.textContent) {
     const recording = recorder?.state === 'recording';
-    const busy = connecting || Boolean(recorder);
+    const busy = connecting || finalizing || Boolean(recorder);
     connect.hidden = Boolean(stream);
     connect.disabled = connecting;
     connectLabel.textContent = connecting ? 'Connecting…' : 'Connect';
@@ -251,13 +263,13 @@ export function setupAudioRecorder() {
     monitorButton.disabled = !monitor;
     input.disabled = busy;
     disconnect.disabled = busy;
-    record.disabled = connecting || Boolean(recorder && !recording);
-    recordLabel.textContent = recording ? 'Stop' : 'Record';
+    record.disabled = connecting || finalizing || Boolean(recorder && !recording);
+    recordLabel.textContent = recording ? 'Stop' : finalizing ? 'Saving…' : 'Record';
     record.title = recording ? 'Stop recording' : 'Start recording';
     record.toggleAttribute('data-recording', recording);
     element('tab-play').toggleAttribute('data-recording', recording);
     if (!recorder) time.textContent = '0:00';
-    take.hidden = !takeUrl || Boolean(recorder);
+    take.hidden = !currentTake || Boolean(recorder) || finalizing;
     status.textContent = message;
     status.hidden = !message;
     tunerInputStatus.textContent = message;
@@ -381,16 +393,67 @@ export function setupAudioRecorder() {
     }
   }
 
-  function showTake(blob, name) {
-    if (takeUrl) URL.revokeObjectURL(takeUrl);
-    takeUrl = URL.createObjectURL(blob);
-    playback.src = takeUrl;
-    save.href = takeUrl;
-    const container = blob.type.split(';')[0].split('/')[1];
+  const takeNumber = id => String(id).padStart(3, '0');
+  const takeLabel = item => item.name ?? (Number.isInteger(item.id) ? 'Take ' + takeNumber(item.id) : 'Unsaved take');
+
+  function fileName(item) {
+    if (item.name) return item.name;
+    const container = item.blob.type.split(';')[0].split('/')[1];
     const extension = { webm: 'webm', ogg: 'ogg', mp4: 'm4a', wav: 'wav' }[container] ?? 'audio';
-    save.download = name ?? ('fretless-' + new Date().toISOString().replace(/[:.]/g, '-') + '-' + crypto.randomUUID().slice(0, 8) + '.' + extension);
-    return save.download;
+    const suffix = new Date(item.created).toISOString().replace(/[:.]/g, '-') + '-' + item.token;
+    const number = Number.isInteger(item.id) ? takeNumber(item.id) + '-' : '';
+    return 'fretless-take-' + number + suffix + '.' + extension;
   }
+
+  function showTake(item) {
+    playback.pause();
+    if (takeUrl) URL.revokeObjectURL(takeUrl);
+    currentTake = item;
+    takeUrl = item ? URL.createObjectURL(item.blob) : undefined;
+    if (item) {
+      playback.src = takeUrl;
+      save.href = takeUrl;
+      save.download = fileName(item);
+    } else {
+      playback.removeAttribute('src');
+      playback.load();
+      save.removeAttribute('href');
+    }
+    renderTakeChoices();
+    render();
+  }
+
+  function renderTakeChoices() {
+    takeSelect.replaceChildren(...Array.from(takes.values()).reverse().map(entry => new Option(takeLabel(entry), entry.id)));
+    takeSelect.value = currentTake?.id ?? '';
+  }
+
+  recordingStore('takes', 'readonly', store => store.getAll()).then(items => {
+    for (const item of items) if (!takes.has(String(item.id))) takes.set(String(item.id), item);
+    if (!currentTake && items.length) showTake(items.at(-1));
+    else renderTakeChoices();
+  }).catch(() => {});
+
+  takeSelect.addEventListener('change', () => {
+    showTake(takes.get(takeSelect.value));
+    showSaveStatus('');
+  });
+  removeTake.addEventListener('click', async () => {
+    const item = currentTake;
+    if (!item) return;
+    removeTake.disabled = true;
+    try {
+      if (Number.isInteger(item.id)) await recordingStore('takes', 'readwrite', store => store.delete(item.id));
+      takes.delete(String(item.id));
+      showTake(currentTake === item ? Array.from(takes.values()).at(-1) : currentTake);
+      showSaveStatus('');
+      (currentTake ? takeSelect : record).focus({ preventScroll: true });
+    } catch {
+      showSaveStatus('Could not remove this take.');
+    } finally {
+      removeTake.disabled = false;
+    }
+  });
 
   async function saveTake(blob, name, destination) {
     if (!destination) return;
@@ -416,8 +479,9 @@ export function setupAudioRecorder() {
   openTake.addEventListener('change', () => {
     const file = openTake.files[0];
     if (file) {
-      showTake(file, file.name);
-      render('');
+      const item = { id: crypto.randomUUID(), name: file.name, blob: file };
+      takes.set(item.id, item);
+      showTake(item);
       showSaveStatus('');
     }
     openTake.value = '';
@@ -436,12 +500,26 @@ export function setupAudioRecorder() {
         failed = true;
         render('Recording failed. Try reconnecting the input.');
       });
-      active.addEventListener('stop', () => {
+      active.addEventListener('stop', async () => {
         recorder = undefined;
         const blob = new Blob(chunks, { type: active.mimeType || chunks[0]?.type });
-        if (!failed && blob.size) saveTake(blob, showTake(blob), destination);
-        if (failed || !stream) render();
-        else render(blob.size ? '' : 'No audio was captured. Try recording again.');
+        if (failed || !blob.size) {
+          render(failed || !stream ? status.textContent : 'No audio was captured. Try recording again.');
+          return;
+        }
+        finalizing = true;
+        render();
+        const item = { blob, created: Date.now(), token: crypto.randomUUID().slice(0, 8) };
+        try {
+          item.id = await recordingStore('takes', 'readwrite', store => store.add(item));
+        } catch {
+          item.id = crypto.randomUUID();
+          showSaveStatus('Browser storage is unavailable. Download this take to keep it.');
+        }
+        finalizing = false;
+        takes.set(String(item.id), item);
+        showTake(item);
+        saveTake(blob, fileName(item), destination);
       }, { once: true });
       playback.pause();
       active.start();
@@ -466,7 +544,7 @@ export function setupAudioRecorder() {
     if (recorder?.state === 'recording') {
       recorder.stop();
       render();
-    } else if (!recorder && !connecting) {
+    } else if (!recorder && !connecting && !finalizing) {
       if (!stream) await connectInput();
       if (stream && !recorder) startRecording();
     }

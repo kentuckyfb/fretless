@@ -95,13 +95,19 @@
           <meter id="input-level" min="0" max="1" value="0" aria-label="Input level"></meter>
           <span id="record-time" role="timer">0:00</span>
         </div>
-        <div id="recording-take" class="recording-take" hidden>
-          <audio id="recording-playback" controls controlslist="nodownload noremoteplayback" preload="metadata" aria-label="Recorded take"></audio>
-          <a id="save-recording" class="icon-button" aria-label="Save recording" title="Save recording" download>
+        <div id="recording-take" class="recording-take take-player" hidden>
+          <div class="take-bar">
+            <label class="control"><span class="visually-hidden">Select take</span><select id="recorded-takes"></select></label>
+            <a id="save-recording" class="icon-button" aria-label="Download take" title="Download take" download>
             <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4">
               <path d="M10 3v9m-3.5-3.5L10 12l3.5-3.5M4 13v3h12v-3"/>
             </svg>
-          </a>
+            </a>
+            <button type="button" id="remove-take" class="icon-button" aria-label="Remove take from Fretless" title="Remove take">
+              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3.5 5.5h13M7 5.5V3h6v2.5M5.5 5.5l.8 11h7.4l.8-11M8.5 8v6m3-6v6"/></svg>
+            </button>
+          </div>
+          <audio id="recording-playback" controls controlslist="nodownload noremoteplayback" preload="metadata" aria-label="Recorded take"></audio>
         </div>
         <div id="backing-track" class="recording-take backing-track" hidden>
           <audio id="backing-playback" controls preload="metadata" aria-label="Backing track"></audio>
