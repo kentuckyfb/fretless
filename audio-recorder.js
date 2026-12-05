@@ -1,8 +1,8 @@
 const inputErrors = {
-  NotAllowedError: 'Allow microphone access in your browser and try again.',
-  NotFoundError: 'Connect or enable a recording input and try again.',
-  NotReadableError: 'Could not open the input. Check the connection or release it in other audio apps.',
-  OverconstrainedError: 'This input is unavailable. Choose another device.',
+  NotAllowedError: 'Allow microphone access in site settings.',
+  NotFoundError: 'No recording input found.',
+  NotReadableError: 'Input unavailable. Check your device and other audio apps.',
+  OverconstrainedError: 'Choose an available input.',
 };
 
 export function setupAudioRecorder(reflowMenu) {
@@ -10,11 +10,13 @@ export function setupAudioRecorder(reflowMenu) {
   const menu = element('audio-panel');
   const summary = menu.querySelector('summary');
   const connect = element('connect-input');
+  const connectLabel = element('connect-input-label');
   const inputControls = element('input-controls');
   const input = element('recording-input');
   const disconnect = element('disconnect-input');
   const recordControls = element('record-controls');
   const record = element('record-toggle');
+  const recordLabel = element('record-label');
   const level = element('input-level');
   const time = element('record-time');
   const take = element('recording-take');
@@ -35,14 +37,14 @@ export function setupAudioRecorder(reflowMenu) {
     const busy = connecting || Boolean(recorder);
     connect.hidden = Boolean(stream);
     connect.disabled = connecting;
+    connectLabel.textContent = connecting ? 'Connecting…' : 'Connect input';
     inputControls.hidden = !stream;
     recordControls.hidden = !stream;
     input.disabled = busy;
     disconnect.disabled = busy;
     record.disabled = connecting || Boolean(recorder && !recording);
-    const recordLabel = recording ? 'Stop recording' : 'Start recording';
-    record.setAttribute('aria-label', recordLabel);
-    record.title = recordLabel;
+    recordLabel.textContent = recording ? 'Stop' : 'Record';
+    record.title = recording ? 'Stop recording' : 'Start recording';
     menu.toggleAttribute('data-recording', recording);
     summary.title = recording ? 'Recording in progress' : 'Record or analyze audio';
     summary.setAttribute('aria-label', summary.title);
@@ -122,7 +124,7 @@ export function setupAudioRecorder(reflowMenu) {
     if (connecting || recorder) return;
     const moveFocus = document.activeElement === connect || document.activeElement === input;
     connecting = true;
-    render('Connecting…');
+    render('');
     let message = '';
     try {
       const audio = { channelCount: { ideal: 2 }, echoCancellation: false, noiseSuppression: false, autoGainControl: false };

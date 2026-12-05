@@ -77,25 +77,39 @@
             <details id="audio-panel" class="board-popover" name="fretboard-tools">
               <summary class="icon-button" title="Record or analyze audio"><span class="visually-hidden">Record or analyze audio</span><span class="icon" aria-hidden="true">graphic_eq</span></summary>
               <div class="tool-menu audio-content">
-                <button type="button" class="quiet-button" id="connect-input">Connect input</button>
-                <div id="input-controls" class="input-controls" hidden>
-                  <label class="control"><span class="visually-hidden">Recording input</span><select id="recording-input"></select></label>
-                  <button type="button" class="icon-button" id="disconnect-input" aria-label="Disconnect input" title="Disconnect input"><span class="icon" aria-hidden="true">close</span></button>
+                <div class="audio-toolbar">
+                  <button type="button" class="audio-connect" id="connect-input">
+                    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4">
+                      <rect x="7.5" y="2.5" width="5" height="9" rx="2.5"/>
+                      <path d="M5 9.5a5 5 0 0 0 10 0M10 14.5v3m-2.5 0h5"/>
+                    </svg>
+                    <span id="connect-input-label">Connect input</span>
+                  </button>
+                  <div id="input-controls" class="input-controls" hidden>
+                    <label class="control"><span class="visually-hidden">Recording input</span><select id="recording-input"></select></label>
+                    <button type="button" class="icon-button" id="disconnect-input" aria-label="Disconnect input" title="Disconnect input"><span class="icon" aria-hidden="true">close</span></button>
+                  </div>
+                  <label class="icon-button upload-button" title="Find key from audio file">
+                    <span class="visually-hidden">Find key from audio file</span>
+                    <span class="icon" aria-hidden="true">folder_open</span>
+                    <input type="file" accept="audio/*,.flac,.wav,.m4a,.mp3,.ogg,.webm" id="audio-file">
+                  </label>
                 </div>
+                <p id="recorder-status" class="audio-status" role="status" hidden></p>
                 <div id="record-controls" class="record-controls" hidden>
-                  <button type="button" class="icon-button" id="record-toggle" aria-label="Start recording" title="Start recording"><span class="record-mark" aria-hidden="true"></span></button>
+                  <button type="button" id="record-toggle" class="record-button" title="Start recording"><span class="record-mark" aria-hidden="true"></span><span id="record-label">Record</span></button>
                   <meter id="input-level" min="0" max="1" value="0" aria-label="Input level"></meter>
                   <span id="record-time" role="timer">0:00</span>
                 </div>
                 <div id="recording-take" class="recording-take" hidden>
                   <audio id="recording-playback" controls controlslist="nodownload noremoteplayback" preload="metadata" aria-label="Recorded take"></audio>
-                  <a id="save-recording" class="icon-button" aria-label="Save recording" title="Save recording" download><span class="download-mark" aria-hidden="true">↓</span></a>
+                  <a id="save-recording" class="icon-button" aria-label="Save recording" title="Save recording" download>
+                    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4">
+                      <path d="M10 3v9m-3.5-3.5L10 12l3.5-3.5M4 13v3h12v-3"/>
+                    </svg>
+                  </a>
                 </div>
-                <p id="recorder-status" class="audio-status" role="status" hidden></p>
-                <div class="audio-file-tools">
-                  <label class="quiet-button upload-button">Analyze audio file<input type="file" accept="audio/*,.flac,.wav,.m4a,.mp3,.ogg,.webm" id="audio-file"></label>
-                  <p id="audio-status" class="audio-status" role="status"></p>
-                </div>
+                <p id="audio-status" class="audio-status" role="status"></p>
               </div>
             </details>
           </div>
