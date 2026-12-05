@@ -78,7 +78,10 @@
             </svg>
             <button type="button" id="bpm-down" class="icon-button" title="Decrease BPM" aria-label="Decrease BPM"><span class="bpm-step" aria-hidden="true">−</span></button>
             <div class="tempo-display">
-              <input type="number" id="metronome-bpm" min="20" max="300" step="1" value="120" inputmode="numeric" title="Beats per minute" aria-label="Metronome BPM">
+              <div class="tempo-number">
+                <input type="number" id="metronome-bpm" min="20" max="300" step="1" value="120" inputmode="numeric" title="Beats per minute" aria-label="Metronome BPM">
+                <canvas id="tempo-digits" width="45" height="22" aria-hidden="true" hidden></canvas>
+              </div>
               <span aria-hidden="true">BPM</span>
             </div>
             <button type="button" id="bpm-up" class="icon-button" title="Increase BPM" aria-label="Increase BPM"><span class="bpm-step" aria-hidden="true">+</span></button>
