@@ -7,6 +7,7 @@ import { normalizeSearch, rankRecordings } from './search.js';
 import { setupAudioRecorder } from './audio-recorder.js';
 import { setupVideoPlayer } from './video-player.js';
 import { youtubeWatch } from './youtube.js';
+import { readPreference, writePreference } from './preferences.js';
 
 const $ = id => document.getElementById(id);
 const make = (tag, className, text) => {
@@ -23,15 +24,36 @@ const button = (className, label, action) => {
 };
 const ranges = [[0,15], [0,24], [0,5], [5,9], [9,13], [12,17], [17,24]];
 const markers = new Set([3,5,7,9,12,15,17,19,21,24]);
+const savedWorkspace = readPreference('workspace', {});
+const builtinSongs = new Map(SONGS.filter(song => song.id).map(song => [song.id, song]));
+const recentSongs = new Map();
+const songKey = song => song.id ?? song.mbid ?? song.trackId ?? song.isrc ?? normalizeSearch(song.title + ' ' + song.artist);
+for (const entry of Array.isArray(savedWorkspace.recent) ? savedWorkspace.recent.slice(0, 8).reverse() : []) {
+  const song = builtinSongs.get(entry?.song?.id) ?? entry?.song;
+  if (typeof song?.title === 'string' && typeof song.artist === 'string') recentSongs.set(songKey(song), { ...entry, song });
+}
+const validIndex = (value, count) => Number.isInteger(value) && value >= 0 && value < count;
 const state = {
   song: SONGS[0], root: SONGS[0].root, scale: SONGS[0].mode, tuning: SONGS[0].tuning,
-  range: 0, labelMode: 'note', sound: true,
+  tuningPreference: Object.hasOwn(TUNINGS, savedWorkspace.tuning) ? savedWorkspace.tuning : null,
+  range: validIndex(savedWorkspace.range, ranges.length) ? savedWorkspace.range : 0,
+  labelMode: ['note', 'degree', 'off'].includes(savedWorkspace.labelMode) ? savedWorkspace.labelMode : 'note',
+  sound: savedWorkspace.sound !== false,
+  metronomeArmed: savedWorkspace.metronomeArmed === true, customBpm: null,
   selectedChord: null, section: '', keyStatus: '', manualKey: false,
   keyProvider: 0, tabProvider: 0, chordProvider: 0,
 };
+let currentView = savedWorkspace.view;
 let searchRevision = 0;
 let keyRevision = 0;
 const apiCache = new Map();
+const storedCatalog = readPreference('catalog', []);
+for (const entry of Array.isArray(storedCatalog) ? storedCatalog.slice(-40) : []) {
+  const { url, data, until } = entry ?? {};
+  if (typeof url === 'string' && /^\/api\/(search|key|video)\?/.test(url) && until > Date.now() && data) {
+    apiCache.set(url, { data, until, request: Promise.resolve(data) });
+  }
+}
 let audioRevision = 0;
 let audio;
 let master;
@@ -42,6 +64,27 @@ let currentPhrase = [];
 let importedTab = null;
 let tabMessage = '';
 let tabRevision = 0;
+
+function saveWorkspace() {
+  const { song, root, scale, manualKey, keyProvider, tabProvider, chordProvider, section, customBpm } = state;
+  const key = songKey(song);
+  recentSongs.delete(key);
+  recentSongs.set(key, { song, root, scale, manualKey, keyProvider, tabProvider, chordProvider, section, customBpm });
+  if (recentSongs.size > 8) recentSongs.delete(recentSongs.keys().next().value);
+  const recent = Array.from(recentSongs.values()).reverse().map(entry => ({
+    ...entry, song: builtinSongs.has(entry.song.id) ? { id: entry.song.id } : entry.song,
+  }));
+  writePreference('workspace', {
+    recent, tuning: state.tuningPreference, range: state.range, labelMode: state.labelMode,
+    sound: state.sound, view: currentView, metronomeArmed: state.metronomeArmed,
+    sourcesOpen: $('sources-popover').open,
+  });
+}
+
+function saveCatalog() {
+  const entries = Array.from(apiCache, ([url, { data, until }]) => ({ url, data, until }));
+  writePreference('catalog', entries.filter(entry => entry.until > Date.now()).slice(-40));
+}
 
 function options(element, entries) {
   element.replaceChildren(...entries.map(([value, label]) => new Option(label, value)));
@@ -66,11 +109,8 @@ function setupMetronome() {
   const maxBpm = Number(input.max);
   const defaultBpm = input.valueAsNumber;
   let bpm = defaultBpm;
-  let song;
-  let customTempo = false;
   let output;
   let timer;
-  let armed = false;
   const playing = new Set();
 
   function setTempo(value) {
@@ -81,8 +121,11 @@ function setupMetronome() {
   }
 
   function editTempo(value) {
-    if (Number.isFinite(value)) customTempo = true;
     setTempo(value);
+    if (Number.isFinite(value)) {
+      state.customBpm = bpm;
+      saveWorkspace();
+    }
   }
 
   function stop() {
@@ -93,7 +136,7 @@ function setupMetronome() {
   }
 
   async function start() {
-    if (!armed || output) return;
+    if (!state.metronomeArmed || output) return;
     let channel;
     try {
       const context = getAudioContext();
@@ -133,11 +176,18 @@ function setupMetronome() {
     }
   }
 
-  toggle.addEventListener('click', () => {
-    armed = !armed;
+  function showLamp() {
+    const armed = state.metronomeArmed;
     toggle.setAttribute('aria-pressed', String(armed));
     toggle.title = armed ? 'Metronome armed for playback' : 'Enable metronome during playback';
-    if (armed) getAudioContext().resume().catch(() => {});
+  }
+
+  showLamp();
+  toggle.addEventListener('click', () => {
+    state.metronomeArmed = !state.metronomeArmed;
+    showLamp();
+    saveWorkspace();
+    if (state.metronomeArmed) getAudioContext().resume().catch(() => {});
     else stop();
   });
 
@@ -161,13 +211,10 @@ function setupMetronome() {
   });
   window.addEventListener('pagehide', stop);
 
-  return (nextSong, songBpm) => {
-    if (song !== nextSong) {
-      customTempo = false;
-      song = nextSong;
-    }
-    if (!customTempo && document.activeElement !== input) {
-      setTempo(Number(songBpm) > 0 ? Number(songBpm) : defaultBpm);
+  return songBpm => {
+    if (document.activeElement !== input) {
+      const suggested = Number(songBpm) > 0 ? Number(songBpm) : defaultBpm;
+      setTempo(state.customBpm ?? suggested);
     }
   };
 }
@@ -325,7 +372,7 @@ function renderTrack() {
   $('track-key').hidden = state.root == null;
   $('track-bpm').textContent = key.bpm ? `${key.bpm} BPM` : '';
   $('track-bpm').hidden = !key.bpm;
-  updateMetronomeTempo(song, key.bpm);
+  updateMetronomeTempo(key.bpm);
   renderProvider('key', song.keySources ?? [], state.keyProvider);
   $('key-status').textContent = state.keyStatus;
   $('key-status').hidden = !state.keyStatus;
@@ -582,6 +629,7 @@ function render() {
   renderBoard();
   renderTab();
   renderChords();
+  saveWorkspace();
 }
 
 const searchUrl = query => `/api/search?${new URLSearchParams({ q: query })}`;
@@ -602,6 +650,7 @@ function readApi(url) {
     entry.data = data;
     const minutes = hasResult ? 24 * 60 : 15;
     entry.until = Date.now() + minutes * 60 * 1000;
+    saveCatalog();
     return data;
   }).catch(error => {
     apiCache.delete(url);
@@ -611,8 +660,8 @@ function readApi(url) {
   return entry.request;
 }
 
-async function loadSong(song) {
-  showWorkspaceTab($('tab-play'));
+async function loadSong(song, { keepView = false } = {}) {
+  if (!keepView) showWorkspaceTab($('tab-play'));
   ++audioRevision;
   $('audio-status').textContent = '';
   const revision = ++keyRevision;
@@ -621,13 +670,24 @@ async function loadSong(song) {
   const recording = song.isrc || song.mbid ? {
     ...(song.isrc ? { isrc: song.isrc } : {}), ...(song.mbid ? { mbid: song.mbid } : {}),
   } : song.trackId ? { track: song.trackId } : null;
-  const key = song.keySources?.[0] ?? song;
+  const profile = recentSongs.get(songKey(song));
+  if (profile?.song.keySources?.length && !song.keySources?.length) song.keySources = profile.song.keySources;
+  const keyProvider = validIndex(profile?.keyProvider, song.keySources?.length) ? profile.keyProvider : 0;
+  const key = song.keySources?.[keyProvider] ?? song;
   const lookup = recording && !song.keySources?.length;
   Object.assign(state, {
-    song, root: key.root ?? null, scale: key.mode ?? 'major', tuning: song.tuning ?? 'standard',
-    section: '', selectedChord: null, manualKey: false, keyProvider: 0, tabProvider: 0, chordProvider: 0,
-    keyStatus: lookup ? 'Looking up key and tempo…' : song.keyStatus ?? '',
+    song, tuning: state.tuningPreference ?? song.tuning ?? 'standard',
+    root: profile && (profile.root === null || validIndex(profile.root, NOTES.length)) ? profile.root : key.root ?? null,
+    scale: Object.hasOwn(SCALES, profile?.scale) ? profile.scale : key.mode ?? 'major',
+    section: typeof profile?.section === 'string' ? profile.section : '',
+    selectedChord: null, manualKey: profile?.manualKey === true, keyProvider,
+    customBpm: Number.isFinite(profile?.customBpm) ? profile.customBpm : null,
+    keyStatus: lookup && !profile?.manualKey ? 'Looking up key and tempo…' : song.keyStatus ?? '',
   });
+  for (const kind of ['tab', 'chord']) {
+    const name = `${kind}Provider`;
+    state[name] = validIndex(profile?.[name], publishedSources(kind).length) ? profile[name] : 0;
+  }
   $('query').value = '';
   closeSearch();
   render();
@@ -735,7 +795,10 @@ function showSuggestions() {
   if (!$('results').hidden) return;
   const query = normalizeSearch(queryInput.value);
   if (!query) {
-    showSearch(examples);
+    const recent = Array.from(recentSongs.values(), entry => entry.song).reverse();
+    const suggestions = new Map();
+    for (const song of [...recent, ...examples]) if (!suggestions.has(songKey(song))) suggestions.set(songKey(song), song);
+    showSearch(Array.from(suggestions.values()).slice(0, 6));
     return;
   }
   const cached = apiCache.get(searchUrl(query));
@@ -772,7 +835,7 @@ $('search-area').addEventListener('keydown', event => {
 const labels = $('board-labels');
 const workspaceTabs = Array.from(document.querySelectorAll('.workspace-tabs [role="tab"]'));
 
-function showWorkspaceTab(tab) {
+function showWorkspaceTab(tab, remember = true) {
   for (const item of workspaceTabs) {
     const active = item === tab;
     item.setAttribute('aria-selected', String(active));
@@ -780,6 +843,8 @@ function showWorkspaceTab(tab) {
     $(item.getAttribute('aria-controls')).hidden = !active;
   }
   if (tab.id !== 'tab-play') closeSearch();
+  currentView = tab.id;
+  if (remember) saveWorkspace();
 }
 
 for (const [index, tab] of workspaceTabs.entries()) {
@@ -802,6 +867,12 @@ document.addEventListener('pointerdown', event => {
   if (!$('search-area').contains(event.target)) closeSearch();
 });
 setupAudioRecorder();
+$('sources-popover').open = savedWorkspace.sourcesOpen === true;
+$('sources-popover').addEventListener('toggle', saveWorkspace);
+labels.value = state.labelMode;
+$('range').value = state.range;
+$('sound').setAttribute('aria-pressed', String(state.sound));
+$('sound').title = state.sound ? 'Mute sound' : 'Enable sound';
 $('track-cover').addEventListener('load', event => { event.currentTarget.hidden = false; });
 $('track-cover').addEventListener('error', event => { event.currentTarget.hidden = true; });
 $('sound').addEventListener('click', () => {
@@ -810,6 +881,7 @@ $('sound').addEventListener('click', () => {
   $('sound').setAttribute('aria-pressed', String(state.sound));
   const label = state.sound ? 'Mute sound' : 'Enable sound';
   $('sound').title = label;
+  saveWorkspace();
 });
 $('root').addEventListener('change', () => {
   stopPlayback();
@@ -828,12 +900,14 @@ $('key-provider').addEventListener('change', () => {
 $('tab-provider').addEventListener('change', () => {
   state.tabProvider = Number($('tab-provider').value);
   renderTab();
+  saveWorkspace();
 });
 $('chord-provider').addEventListener('change', () => {
   stopPlayback();
   Object.assign(state, { chordProvider: Number($('chord-provider').value), section: '', selectedChord: null });
   renderBoard();
   renderChords();
+  saveWorkspace();
 });
 $('scale').addEventListener('change', () => {
   stopPlayback();
@@ -843,7 +917,7 @@ $('scale').addEventListener('change', () => {
 });
 $('tuning').addEventListener('change', () => {
   stopPlayback();
-  state.tuning = $('tuning').value;
+  state.tuningPreference = state.tuning = $('tuning').value;
   render();
 });
 $('range').addEventListener('change', () => {
@@ -852,10 +926,12 @@ $('range').addEventListener('change', () => {
   $('fret-scroll').scrollLeft = 0;
   renderBoard();
   renderTab();
+  saveWorkspace();
 });
 labels.addEventListener('change', event => {
   state.labelMode = event.target.value;
   renderBoard();
+  saveWorkspace();
 });
 $('chord-section').addEventListener('change', () => {
   stopPlayback();
@@ -863,6 +939,7 @@ $('chord-section').addEventListener('change', () => {
   state.selectedChord = null;
   renderBoard();
   renderChords();
+  saveWorkspace();
 });
 $('play-scale').addEventListener('click', () => {
   const start = 48 + state.root;
@@ -921,4 +998,5 @@ $('audio-file').addEventListener('change', async () => {
 
 const videoPlayer = setupVideoPlayer(readApi, renderSources, () => showWorkspaceTab($('tab-play')));
 const updateMetronomeTempo = setupMetronome();
-render();
+showWorkspaceTab(workspaceTabs.find(tab => tab.id === currentView) ?? $('tab-play'), false);
+loadSong(Array.from(recentSongs.values()).at(-1)?.song ?? SONGS[0], { keepView: true });

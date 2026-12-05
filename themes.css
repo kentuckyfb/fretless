@@ -12,12 +12,12 @@
   --chord: #ffd395;
   --tempo-color: #b8eaff;
   --theme-panel: #172744;
-  --theme-edge: #648cb9;
+  --theme-edge: #456890;
   --theme-radius: 4px;
   --screen-radius: 2px;
   --screen-face: repeating-linear-gradient(#a3d2ff08 0 1px, transparent 1px 3px), #102340;
   --control: linear-gradient(#29456c 50%, #203655 50%);
-  --chassis: linear-gradient(155deg, #293c5f, #152747 58%, #111e36);
+  --chassis: linear-gradient(155deg, #21375a, #152747 58%, #111e36);
   --header-metal: #1a2d4d;
   --header-ink: var(--accent);
   --bevel: inset 0 1px #abd4ff36, inset 0 -2px #070e1d;
@@ -42,12 +42,11 @@
   --chord: #a8e5f0;
   --tempo-color: #ffe0ac;
   --theme-panel: linear-gradient(160deg, #3b454e, #293139);
-  --fret-face: #2c353d;
   --theme-edge: #a9b5bd;
   --theme-radius: 13px;
   --screen-face: radial-gradient(ellipse at 50% 0%, #394248, #1b2227 84%);
   --control: linear-gradient(#59656e, #424d56 52%, #343d44 53%, #414a52);
-  --chassis: var(--brush), linear-gradient(151deg, #d8e1e6, #778792 30%, #b1bec5 47%, #657680 69%, #adb7bf);
+  --chassis: var(--brush), linear-gradient(151deg, #bcc8ce, #75838e 30%, #a0aeb7 50%, #606e78 76%, #a0aeb7);
   --header-metal: linear-gradient(#e5ecef, #9caab4 51%, #8596a2 52%, #abb9c2);
   --header-ink: #20262b;
   --theme-shadow: 0 14px 46px #1015199e;
@@ -112,15 +111,7 @@
   .track-info h1 { color: var(--accent); text-shadow: none; }
   .track-meta { color: var(--muted); }
   .fret-scroll { scrollbar-color: var(--theme-edge) var(--board); }
-  .fret-cell { background: var(--fret-face, var(--theme-panel)); border-right-color: var(--line); }
-  .fret-cell.alt { background: var(--raised); }
-  .fret-cell.open, .string-name { background: var(--board); }
-  .fret-cell.open { border-right-color: var(--theme-edge); }
-  .dot { background: var(--control); border-color: var(--line); }
-  .dot.root { background: var(--accent); border-color: var(--accent); color: var(--canvas); box-shadow: none; }
-  .dot.chord-tone { box-shadow: 0 0 0 2px var(--chord); }
-  .dot.chord-only { background: var(--accent-wash); border-color: var(--chord); }
-  .dot:hover, .dot.sounding { color: var(--canvas); background: var(--ink); border-color: var(--ink); }
+  .string-name { background: var(--board); }
   .scale-note:first-child { background: var(--accent-wash); }
 
   .tempo-display, #metronome-bpm { color: var(--tempo-color); text-shadow: none; }
@@ -187,8 +178,6 @@
 
   @media (min-width: 741px) {
     .workspace-tabs { justify-self: center; }
-    .workbench { grid-template-columns: minmax(0, 1fr); }
-    .workbench-toolbar { grid-template-columns: auto minmax(0, 1fr) auto; }
   }
 }
 
@@ -234,4 +223,133 @@
 @keyframes pixel-note {
   from { box-shadow: 0 0 0 2px var(--accent), 0 0 11px var(--accent); }
   to { box-shadow: 0 0 0 1px var(--accent-wash); }
+}
+
+/* The fretboard is an instrument surface. Keep its contrast above the surrounding chassis. */
+:root {
+  --fret-bed: #192921;
+  --fret-grid: #566e63;
+  --fret-wire: #a9c1b6;
+  --fret-key: #344942;
+  --fret-key-edge: #77988a;
+}
+
+:root[data-theme='pixel'] {
+  --fret-bed: #111e34;
+  --fret-grid: #465f85;
+  --fret-wire: #9bb8df;
+  --fret-key: #263e62;
+  --fret-key-edge: #719bc8;
+}
+
+:root[data-theme='silver'] {
+  --fret-bed: #222a31;
+  --fret-grid: #586774;
+  --fret-wire: #b6c5cf;
+  --fret-key: #414f5b;
+  --fret-key-edge: #91a4b5;
+}
+
+:root[data-theme='minimal'] {
+  --fret-bed: #181b24;
+  --fret-grid: #3c4051;
+  --fret-wire: #a1a6ba;
+  --fret-key: #303647;
+  --fret-key-edge: #656d86;
+}
+
+.fret-panel #fretboard {
+  min-width: max(100%, calc(var(--columns, 16) * 38px + 42px));
+}
+.fret-panel .fret-row {
+  grid-template-columns: 36px repeat(var(--columns, 16), minmax(0, 1fr));
+}
+.fret-panel .fret-caption {
+  height: 27px;
+  color: var(--muted);
+  font: 600 .76rem/1 var(--mono);
+}
+.fret-panel .fret-caption.marked { color: var(--ink); font-weight: 800; }
+.fret-panel .string-name:not(.fret-caption) {
+  color: var(--ink);
+  font: 700 .83rem/1 var(--mono);
+  border-inline-end: 1px solid var(--fret-grid);
+}
+.fret-panel .fret-cell {
+  height: 38px;
+  background: var(--fret-bed);
+  border-right-color: var(--fret-grid);
+}
+.fret-panel .fret-cell.alt { background: color-mix(in srgb, var(--fret-bed) 93%, var(--fret-wire)); }
+.fret-panel .fret-cell.open { background: var(--board); border-right-color: var(--fret-wire); }
+.fret-panel .fret-cell::before { background: var(--fret-wire); opacity: .48; }
+.fret-panel .fret-cell.inlay::after { background: var(--fret-wire); opacity: .8; }
+.fret-panel .dot {
+  width: 31px;
+  height: 31px;
+  color: #fff;
+  background: var(--fret-key);
+  border-color: var(--fret-key-edge);
+  font: 700 .81rem/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.fret-panel .dot.root { background: var(--accent); border-color: var(--accent); color: #14201e; }
+.fret-panel .dot.chord-only { background: var(--accent-wash); border-color: var(--chord); }
+.fret-panel .dot:is(:hover, .sounding) { background: var(--ink); border-color: var(--ink); color: var(--board); }
+.fret-panel .dot:focus-visible { outline-offset: 1px; }
+
+/* Recessed selector with independent, latched hardware keys. */
+.workspace-header .workspace-tabs {
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid color-mix(in srgb, var(--line) 72%, var(--board));
+  border-radius: 7px;
+  background: var(--board);
+  box-shadow: var(--recess);
+}
+.workspace-header .workspace-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 33px;
+  padding-inline: 11px;
+  border-radius: 4px;
+  font-size: .8125rem;
+  white-space: nowrap;
+}
+.workspace-header .workspace-tabs button::before {
+  content: '';
+  flex: 0 0 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--muted);
+  opacity: .48;
+}
+.workspace-header .workspace-tabs button[aria-selected='true'] {
+  background: var(--accent-wash);
+  border-color: var(--fret-key-edge);
+  box-shadow: var(--recess);
+}
+.workspace-header .workspace-tabs button[aria-selected='true']::before {
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+  opacity: 1;
+}
+.settings-group #app-theme { width: min(65%, 15rem); text-overflow: ellipsis; }
+
+@media (max-width: 600px) {
+  .workspace-header {
+    grid-template: 'brand search' auto 'tabs tabs' auto / auto minmax(0, 1fr);
+    gap: 6px 8px;
+  }
+  .workspace-header .workspace-tabs {
+    justify-self: stretch;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .workspace-header .workspace-tabs button { min-height: 38px; padding-inline: 6px; }
+  .workspace-header #search-form input { font-size: .875rem; }
+  .fret-panel .fret-cell { height: 40px; }
 }

@@ -1,5 +1,6 @@
 import { guitarPitch } from './audio-analysis.js';
 import { NOTES, TUNINGS, pc } from './music.js';
+import { readPreference, writePreference } from './preferences.js';
 
 const inputErrors = {
   NotAllowedError: 'Allow microphone access in site settings.',
@@ -72,6 +73,7 @@ export function setupAudioRecorder() {
   const openBacking = element('open-backing');
   const backingTrack = element('backing-track');
   const backingPlayback = element('backing-playback');
+  const savedAudio = readPreference('audio', {});
 
   let stream;
   let connecting = false;
@@ -85,11 +87,20 @@ export function setupAudioRecorder() {
   let monitor;
   let smoothedMidi;
   let targets;
-  let selectedString = -1;
+  let selectedString = Number.isInteger(savedAudio.string) && savedAudio.string >= -1 && savedAudio.string < 6 ? savedAudio.string : -1;
+  let preferredInput = typeof savedAudio.input === 'string' ? savedAudio.input : '';
+  let preferredMonitoring = savedAudio.monitoring === true;
   let lastPitch = 0;
   const recentPitches = [];
   let folder;
   let backingUrl;
+
+  function saveAudioPreferences() {
+    writePreference('audio', {
+      preset: preset.value, shift: shift.value, string: selectedString,
+      input: preferredInput, monitoring: preferredMonitoring,
+    });
+  }
 
   function clock(seconds) {
     const elapsed = Math.floor(seconds);
@@ -216,11 +227,12 @@ export function setupAudioRecorder() {
   }
 
   preset.replaceChildren(...Object.entries(TUNINGS).map(([id, tuning]) => new Option(tuning.name, id)));
+  preset.value = Object.hasOwn(TUNINGS, savedAudio.preset) ? savedAudio.preset : 'standard';
   shift.replaceChildren(...Array.from({ length: 11 }, (_, i) => {
     const steps = i - 5;
     return new Option((steps > 0 ? '+' + steps : String(steps)) + ' st', steps);
   }));
-  shift.value = '0';
+  shift.value = Array.from(shift.options).some(option => option.value === savedAudio.shift) ? savedAudio.shift : '0';
 
   function showPitch(midi) {
     if (midi === undefined) {
@@ -292,10 +304,12 @@ export function setupAudioRecorder() {
       button.addEventListener('click', () => {
         selectedString = i - 1;
         showPitch();
+        saveAudioPreferences();
       });
       return button;
     }));
     showPitch();
+    saveAudioPreferences();
   }
 
   function setMonitoring(enabled) {
@@ -307,7 +321,10 @@ export function setupAudioRecorder() {
   preset.addEventListener('change', setTargets);
   shift.addEventListener('change', setTargets);
   monitorButton.addEventListener('click', () => {
-    if (monitor) setMonitoring(monitorButton.getAttribute('aria-pressed') !== 'true');
+    if (!monitor) return;
+    preferredMonitoring = monitorButton.getAttribute('aria-pressed') !== 'true';
+    setMonitoring(preferredMonitoring);
+    saveAudioPreferences();
   });
 
   function render(message = status.textContent) {
@@ -427,8 +444,15 @@ export function setupAudioRecorder() {
     let message = '';
     try {
       const audio = { channelCount: { ideal: 2 }, latency: { ideal: 0.01 }, echoCancellation: false, noiseSuppression: false, autoGainControl: false };
-      if (deviceId) audio.deviceId = { exact: deviceId };
-      const next = await devices.getUserMedia({ audio });
+      const requestedInput = deviceId ?? preferredInput;
+      if (requestedInput) audio.deviceId = { exact: requestedInput };
+      const next = await devices.getUserMedia({ audio }).catch(error => {
+        if (deviceId !== undefined || !requestedInput || !['NotFoundError', 'OverconstrainedError'].includes(error.name)) throw error;
+        delete audio.deviceId;
+        preferredInput = '';
+        saveAudioPreferences();
+        return devices.getUserMedia({ audio });
+      });
       const track = next.getAudioTracks()[0];
       if (track?.readyState !== 'live') {
         for (const item of next.getTracks()) item.stop();
@@ -437,6 +461,11 @@ export function setupAudioRecorder() {
       releaseInput();
       stream = next;
       startMeter(next);
+      if (monitor) setMonitoring(preferredMonitoring);
+      if (deviceId !== undefined) {
+        preferredInput = deviceId;
+        saveAudioPreferences();
+      }
       showPitch();
       track.addEventListener('ended', () => {
         if (stream !== next) return;
