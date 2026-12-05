@@ -313,31 +313,31 @@ h1, h2, h3, p { margin: 0; }
 .chord-indicator::before { content: ''; height: 8px; width: 8px; border: 1.5px solid var(--chord); border-radius: 50%; }
 #play-scale, #play-tab { color: var(--accent); }
 .metronome {
+  --tempo-height: 29px;
   display: flex;
   align-items: center;
-  margin-left: auto;
-  padding-left: 8px;
+  padding-left: 7px;
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--raised);
 }
 .metronome-icon { color: var(--muted); }
-.bpm-step { font-size: 1rem; line-height: 1; }
+.metronome .icon-button { flex-basis: 27px; width: 27px; height: var(--tempo-height); }
+.bpm-step { font: .8125rem/1 var(--mono); }
 #metronome-bpm {
   appearance: textfield;
-  width: 3.3ch;
-  height: var(--icon-size);
+  width: 4ch;
+  height: var(--tempo-height);
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--ink);
   text-align: center;
-  font: 650 .875rem var(--mono);
+  font: 570 .8125rem var(--mono);
 }
 #metronome-bpm::-webkit-inner-spin-button,
 #metronome-bpm::-webkit-outer-spin-button { appearance: none; margin: 0; }
 #metronome-bpm:focus-visible { outline-offset: -2px; }
-#metronome-toggle { border-left-color: var(--line); color: var(--accent); }
-#metronome-toggle[aria-pressed='true'] { background: var(--accent-wash); }
+#metronome-toggle[aria-pressed='true'] { color: var(--accent); background: var(--accent-wash); }
 #metronome-toggle[aria-pressed='true'] .icon { display: none; }
 #metronome-toggle[aria-pressed='true']::before { content: ''; width: 9px; height: 9px; background: currentColor; }
 
@@ -403,15 +403,18 @@ h1, h2, h3, p { margin: 0; }
   .practice-grid, .practice-grid:has(.full-score) { --practice-columns: minmax(0, 1fr); row-gap: var(--section-gap); }
   .practice-panel { grid-row: auto; grid-template-rows: auto; }
 }
+@media (max-width: 710px) {
+  .workbench-toolbar { grid-template: 'title tools' 'scale scale' / minmax(0, 1fr) auto; padding: 3px 5px 7px 8px; }
+  .workbench-tools { position: relative; }
+  .sources, .board-popover { position: static; }
+}
 @media (max-width: 650px) {
   :root { --icon-size: 38px; }
   .workspace-top { grid-template-columns: minmax(0, 1fr); }
   .search-area, .track-row { grid-area: auto; }
   .search input { font-size: 1rem; }
-  .workbench-toolbar { grid-template: 'title tools' 'scale scale' / minmax(0, 1fr) auto; padding: 3px 5px 7px 8px; }
   .scale-controls select, .practice-tools select { min-height: 34px; }
-  .workbench-tools { position: relative; }
-  .sources, .board-popover { position: static; }
+  .metronome { --tempo-height: 32px; }
   .control select option, .label-option { min-height: 37px; }
 }
 @media (max-width: 430px) {
