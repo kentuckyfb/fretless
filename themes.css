@@ -97,8 +97,6 @@
   .workspace-header { background: var(--header-metal); }
   .brand, .brand strong { color: var(--header-ink); text-shadow: none; }
   .brand-mark { background: var(--board); border-color: var(--theme-edge); box-shadow: var(--bevel); }
-  .workspace-tabs { background: var(--board); }
-  .workspace-tabs button { border-color: var(--line); }
 
   .track-row, .workbench-toolbar, .fret-scroll, .fret-bottom, .settings-group > h3,
   .practice-panel .panel-top, .video-panel .panel-top, .transport-line, .backing-track .audio-seek {
@@ -144,7 +142,7 @@
     background: var(--hover);
     border-color: var(--theme-edge);
   }
-  .workspace-tabs button[aria-selected='true'], .tuner-strings button[aria-pressed='true'],
+  .tuner-strings button[aria-pressed='true'],
   .tuner-strings button.sounding-target, .chord-card[aria-pressed='true'],
   .recorder-panel [data-playing], .workbench-tools > .icon-button[aria-expanded='true'],
   .settings-sound[aria-pressed='true'] .settings-switch {
@@ -402,47 +400,46 @@
 .fret-panel .dot:is(:hover, .sounding) { background: var(--ink); border-color: var(--ink); color: var(--board); }
 .fret-panel .dot:focus-visible { outline-offset: 1px; }
 
-/* The stepped ends follow the radius of the console above the display. */
+/* The selector's outside curve also clips the three joined keys. */
 .workspace-header .workspace-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   justify-self: start;
-  gap: 3px;
-  padding: 3px;
+  min-inline-size: 13.5rem;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--line) 75%, var(--board));
   border-radius: 23px 17px 22px 16px / 19px 16px 21px 14px;
   background: var(--board);
   box-shadow: var(--recess);
 }
 .workspace-header .workspace-tabs button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 33px;
-  padding-inline: 11px;
-  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  min-height: 37px;
+  padding-inline: 9px;
+  border: 0;
+  border-inline: 1px solid transparent;
+  border-radius: 0;
   font-size: .8125rem;
+  text-align: center;
   white-space: nowrap;
 }
-.workspace-header .workspace-tabs button:first-child { border-radius: 21px 12px 12px 16px; }
-.workspace-header .workspace-tabs button:last-child { border-radius: 12px 16px 21px 12px; }
-.workspace-header .workspace-tabs button::before {
-  content: '';
-  flex: 0 0 5px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--muted);
-  opacity: .28;
+.workspace-header .workspace-tabs button + button {
+  border-inline-start-color: color-mix(in srgb, var(--line) 72%, var(--board));
 }
+.workspace-header .workspace-tabs button:focus-visible { outline-offset: -4px; }
 .workspace-header .workspace-tabs button[aria-selected='true'] {
   background: var(--accent-wash);
-  border-color: var(--fret-key-edge);
+  color: var(--accent);
   box-shadow: var(--recess);
 }
-.workspace-header .workspace-tabs button[aria-selected='true']::before {
-  background: var(--accent);
-  box-shadow: 0 0 6px var(--accent);
-  opacity: 1;
+.workspace-header .workspace-tabs button[data-recording]::after {
+  inset: auto 26% 4px;
+  width: auto;
+  height: 2px;
+  border-radius: 1px;
 }
 .settings-group #app-theme { width: min(65%, 15rem); text-overflow: ellipsis; }
 
@@ -453,8 +450,7 @@
   }
   .workspace-header .workspace-tabs {
     justify-self: stretch;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    min-inline-size: 0;
   }
   .workspace-header .workspace-tabs button { min-height: 38px; padding-inline: 6px; }
   .workspace-header #search-form input { font-size: .875rem; }
