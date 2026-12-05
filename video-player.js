@@ -20,7 +20,7 @@ function loadPlayer() {
   return playerApi;
 }
 
-export function setupVideoPlayer(readApi, onSourceChanged) {
+export function setupVideoPlayer(readApi, onSourceChanged, showPlay) {
   const toggle = document.getElementById('video-toggle');
   const panel = document.getElementById('video-panel');
   const frame = document.getElementById('video-frame');
@@ -216,6 +216,7 @@ export function setupVideoPlayer(readApi, onSourceChanged) {
     try { localStorage.setItem(storageKey(), id); } catch { /* Playback still works without storage. */ }
     original = video(id, 'YouTube · your link', 'Your link');
     blocked.delete(id);
+    showPlay();
     toggle.focus({ preventScroll: true });
     open();
   });

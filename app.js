@@ -281,7 +281,6 @@ function renderSources() {
     }
     return [group];
   }));
-  positionOpenToolMenu();
 }
 
 function renderTrack() {
@@ -749,44 +748,38 @@ $('search-area').addEventListener('keydown', event => {
   if (event.key === 'Escape') { $('query').focus(); closeSearch(); }
 });
 const labels = $('board-labels');
-const settings = $('board-settings');
-const settingsMenu = settings.querySelector('.tool-menu');
-const settingsTrigger = settings.querySelector('summary');
+const workspaceTabs = Array.from(document.querySelectorAll('.workspace-tabs [role="tab"]'));
 
-function positionOpenToolMenu() {
-  if (!settings.open) return;
-  const host = settingsMenu.offsetParent;
-  if (!host) return;
-  const { top, bottom } = host.getBoundingClientRect();
-  const viewportTop = window.visualViewport?.offsetTop ?? 0;
-  const viewportBottom = viewportTop + (window.visualViewport?.height ?? window.innerHeight);
-  const above = top - viewportTop - 8;
-  const below = viewportBottom - bottom - 8;
-  const openAbove = below < Math.min(490, settingsMenu.scrollHeight + 2) && above > below;
-  settingsMenu.dataset.placement = openAbove ? 'above' : 'below';
-  settingsMenu.style.setProperty('--menu-room', Math.max(0, openAbove ? above : below) + 'px');
+function showWorkspaceTab(tab) {
+  for (const item of workspaceTabs) {
+    const active = item === tab;
+    item.setAttribute('aria-selected', String(active));
+    item.tabIndex = active ? 0 : -1;
+    $(item.getAttribute('aria-controls')).hidden = !active;
+  }
+  if (tab.id !== 'tab-play') closeSearch();
 }
 
-settings.addEventListener('toggle', event => {
-  if (event.target === settings && settings.open) settingsMenu.scrollTop = 0;
-  positionOpenToolMenu();
-}, true);
-settings.addEventListener('focusout', event => {
-  if (event.relatedTarget && !settings.contains(event.relatedTarget)) settings.open = false;
-});
-settings.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || event.defaultPrevented || !settings.open) return;
-  if (CSS.supports('selector(select:open)') && event.target.closest('select:open')) return;
-  settings.open = false;
-  settingsTrigger.focus({ preventScroll: true });
-});
+for (const [index, tab] of workspaceTabs.entries()) {
+  tab.addEventListener('click', () => showWorkspaceTab(tab));
+  tab.addEventListener('keydown', event => {
+    const tabs = workspaceTabs.length;
+    const next = {
+      ArrowLeft: (index + tabs - 1) % tabs,
+      ArrowRight: (index + 1) % tabs,
+      Home: 0,
+      End: tabs - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    showWorkspaceTab(workspaceTabs[next]);
+    workspaceTabs[next].focus();
+  });
+}
 document.addEventListener('pointerdown', event => {
   if (!$('search-area').contains(event.target)) closeSearch();
-  if (!settings.contains(event.target)) settings.open = false;
 });
-window.addEventListener('resize', positionOpenToolMenu);
-window.addEventListener('scroll', positionOpenToolMenu, { passive: true });
-setupAudioRecorder(positionOpenToolMenu);
+setupAudioRecorder();
 $('track-cover').addEventListener('load', event => { event.currentTarget.hidden = false; });
 $('track-cover').addEventListener('error', event => { event.currentTarget.hidden = true; });
 $('sound').addEventListener('click', () => {
@@ -905,6 +898,6 @@ $('audio-file').addEventListener('change', async () => {
   render();
 });
 
-const videoPlayer = setupVideoPlayer(readApi, renderSources);
+const videoPlayer = setupVideoPlayer(readApi, renderSources, () => showWorkspaceTab($('tab-play')));
 const updateMetronomeTempo = setupMetronome();
 render();

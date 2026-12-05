@@ -28,10 +28,9 @@ async function recordingFolder(value) {
   }
 }
 
-export function setupAudioRecorder(reflowMenu) {
+export function setupAudioRecorder() {
   const element = id => document.getElementById(id);
   const menu = element('board-settings');
-  const summary = menu.querySelector('summary');
   const connect = element('connect-input');
   const connectLabel = element('connect-input-label');
   const inputControls = element('input-controls');
@@ -209,8 +208,6 @@ export function setupAudioRecorder(reflowMenu) {
 
   function setTargets() {
     targets = TUNINGS[preset.value].midi.slice().reverse().map(midi => midi + Number(shift.value));
-    const steps = Number(shift.value);
-    element('tuner-current').textContent = preset.selectedOptions[0].text + (steps ? ' · ' + shift.selectedOptions[0].text + ' st' : '');
     strings.replaceChildren(...['Auto', ...targets.map(noteName)].map((label, i) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -255,6 +252,7 @@ export function setupAudioRecorder(reflowMenu) {
     recordLabel.textContent = recording ? 'Stop' : 'Record';
     record.title = recording ? 'Stop recording' : 'Start recording';
     record.toggleAttribute('data-recording', recording);
+    element('tab-play').toggleAttribute('data-recording', recording);
     if (!recorder) time.textContent = '0:00';
     take.hidden = !takeUrl || Boolean(recorder);
     status.textContent = message;
@@ -262,7 +260,6 @@ export function setupAudioRecorder(reflowMenu) {
     tunerInputStatus.textContent = message;
     tunerInputStatus.hidden = !message;
     if (message) showSaveStatus(message);
-    reflowMenu();
   }
 
   if (!devices?.getUserMedia || !window.MediaRecorder) {
@@ -312,7 +309,8 @@ export function setupAudioRecorder(reflowMenu) {
     const timer = setInterval(() => {
       if (analyser) {
         analyser.getFloatTimeDomainData(samples);
-        readPitch(guitarPitch(samples, context.sampleRate));
+        if (!tuner.hidden) readPitch(guitarPitch(samples, context.sampleRate));
+        else if (recentPitches.length) showPitch();
         let peak = 0;
         for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
         level.value = Math.max(0, 1 + (20 * Math.log10(peak)) / 60);
@@ -373,8 +371,8 @@ export function setupAudioRecorder(reflowMenu) {
       connecting = false;
       render(message);
       if (document.activeElement === document.body) {
-        if (trigger === tunerConnect) (stream ? summary : tunerConnect).focus({ preventScroll: true });
-        else if (menu.open && (trigger === connect || trigger === input)) (stream ? input : connect).focus({ preventScroll: true });
+        if (trigger === tunerConnect && !tuner.hidden) (stream ? tuner : tunerConnect).focus({ preventScroll: true });
+        else if (!menu.hidden && (trigger === connect || trigger === input)) (stream ? input : connect).focus({ preventScroll: true });
       }
     }
   }
