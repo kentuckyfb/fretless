@@ -26,7 +26,12 @@
   --control: linear-gradient(#575e65, #3e444c 49%, #333940 50%, #3a4048);
   --recess: inset 0 2px 5px #000b, 0 1px #ffffff22;
   font-family: 'Segoe UI', Tahoma, system-ui, sans-serif;
-  background: radial-gradient(ellipse at 48% 0%, #3a4945, var(--canvas) 72%);
+  background:
+    radial-gradient(ellipse at 50% 22%, transparent 30%, #090e10a8 100%),
+    repeating-linear-gradient(0deg, #adcdc008 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse min(76vw, 1180px) 520px at 49% -25px, #536960, transparent 95%),
+    radial-gradient(ellipse min(80vw, 1250px) 610px at 52% 46%, #28403b, transparent 96%),
+    var(--canvas);
 }
 
 body {
