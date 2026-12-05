@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111217">
+  <meta name="description" content="Find a song’s key, map it on the guitar fretboard, and practice with tabs and chord shapes.">
+  <title>Fretless</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main class="shell workspace" aria-label="Fretless">
+    <div class="workspace-top">
+      <div class="search-area" id="search-area">
+        <form class="search" id="search-form" role="search">
+          <label class="visually-hidden" for="query">Song title or artist</label>
+          <input type="search" id="query" placeholder="Search a song or artist" maxlength="120" autocomplete="off" aria-controls="results">
+          <button type="submit" class="icon-button" aria-label="Search" title="Search"><span class="icon" aria-hidden="true">search</span></button>
+        </form>
+        <div class="results" id="results" hidden></div>
+        <p class="visually-hidden" id="search-status" role="status"></p>
+      </div>
+      <div class="track-row">
+        <div class="track-art" aria-hidden="true">
+          <img id="track-cover" width="48" height="48" alt="" decoding="async" referrerpolicy="no-referrer" hidden>
+        </div>
+        <div class="track-info">
+          <h1 id="track-title" tabindex="-1">Wish You Were Here</h1>
+          <div class="track-meta">
+            <span id="track-artist">Pink Floyd</span>
+            <span id="track-key" class="track-key">G major</span>
+            <span id="track-bpm" class="track-tempo">60 BPM</span>
+          </div>
+          <p id="key-status" class="key-status" role="status" hidden></p>
+        </div>
+      </div>
+    </div>
+
+    <section class="workbench" aria-labelledby="fret-title">
+      <div class="workbench-toolbar">
+        <h2 id="fret-title">Fretboard</h2>
+        <div class="scale-controls">
+          <label class="control"><span class="visually-hidden">Root note</span><select id="root"></select></label>
+          <label class="control"><span class="visually-hidden">Scale type</span><select id="scale"></select></label>
+        </div>
+        <div class="workbench-tools">
+          <div class="tool-group" role="group" aria-label="Song tools">
+            <button id="video-toggle" type="button" class="icon-button" aria-label="Show video" aria-controls="video-panel" aria-expanded="false" title="Show video"><span class="video-icon" aria-hidden="true"></span></button>
+            <div id="sources" class="sources">
+              <button id="sources-button" type="button" class="icon-button" aria-label="Song sources" aria-controls="sources-popover" aria-expanded="false" title="Song sources"><span class="source-icon" aria-hidden="true">i</span></button>
+              <div id="sources-popover" class="tool-menu sources-list" hidden>
+                <label id="key-provider-control" class="control source-control" hidden><span>Key source</span><select id="key-provider"></select></label>
+                <div id="sources-list"></div>
+              </div>
+            </div>
+          </div>
+          <div class="tool-group" role="group" aria-label="Fretboard tools">
+            <details id="board-labels" class="board-popover" name="fretboard-tools">
+              <summary class="icon-button" title="Fretboard labels"><span class="visually-hidden">Fretboard labels</span><span class="icon" id="labels-icon" aria-hidden="true">visibility</span></summary>
+              <fieldset class="tool-menu label-menu">
+                <legend class="visually-hidden">Fretboard labels</legend>
+                <label class="label-option"><input class="visually-hidden" type="radio" name="label-mode" value="note" checked><span>Note names</span></label>
+                <label class="label-option"><input class="visually-hidden" type="radio" name="label-mode" value="degree"><span>Scale degrees</span></label>
+                <label class="label-option"><input class="visually-hidden" type="radio" name="label-mode" value="off"><span>Hide labels</span></label>
+              </fieldset>
+            </details>
+            <details id="board-settings" class="board-popover" name="fretboard-tools">
+              <summary class="icon-button" title="Fretboard settings"><span class="visually-hidden">Fretboard settings</span><span class="icon" aria-hidden="true">settings</span></summary>
+              <div class="tool-menu settings-menu">
+                <label class="control"><span>Tuning</span><select id="tuning"></select></label>
+                <label class="control"><span>Frets</span><select id="range"></select></label>
+                <button type="button" class="settings-sound" id="sound" aria-pressed="true"><span>Note sound</span><span class="icon" id="sound-icon" aria-hidden="true">volume_up</span></button>
+              </div>
+            </details>
+            <details id="audio-panel" class="board-popover" name="fretboard-tools">
+              <summary class="icon-button" title="Record or analyze audio"><span class="visually-hidden">Record or analyze audio</span><span class="icon" aria-hidden="true">graphic_eq</span></summary>
+              <div class="tool-menu audio-content">
+                <button type="button" class="quiet-button" id="connect-input">Connect input</button>
+                <div id="input-controls" class="input-controls" hidden>
+                  <label class="control"><span class="visually-hidden">Recording input</span><select id="recording-input"></select></label>
+                  <button type="button" class="icon-button" id="disconnect-input" aria-label="Disconnect input" title="Disconnect input"><span class="icon" aria-hidden="true">close</span></button>
+                </div>
+                <div id="record-controls" class="record-controls" hidden>
+                  <button type="button" class="icon-button" id="record-toggle" aria-label="Start recording" title="Start recording"><span class="record-mark" aria-hidden="true"></span></button>
+                  <meter id="input-level" min="0" max="1" value="0" aria-label="Input level"></meter>
+                  <span id="record-time" role="timer">0:00</span>
+                </div>
+                <div id="recording-take" class="recording-take" hidden>
+                  <audio id="recording-playback" controls controlslist="nodownload noremoteplayback" preload="metadata" aria-label="Recorded take"></audio>
+                  <a id="save-recording" class="icon-button" aria-label="Save recording" title="Save recording" download><span class="download-mark" aria-hidden="true">↓</span></a>
+                </div>
+                <p id="recorder-status" class="audio-status" role="status" hidden></p>
+                <div class="audio-file-tools">
+                  <label class="quiet-button upload-button">Analyze audio file<input type="file" accept="audio/*,.flac,.wav,.m4a,.mp3,.ogg,.webm" id="audio-file"></label>
+                  <p id="audio-status" class="audio-status" role="status"></p>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <div class="main-grid">
+        <div class="fret-panel">
+          <div class="fret-scroll" id="fret-scroll" tabindex="0" aria-label="Scrollable guitar fretboard">
+            <div id="fretboard"></div>
+          </div>
+          <div class="fret-bottom">
+            <div class="note-list" id="note-list" aria-label="Notes in this scale"></div>
+            <span id="legend-chord" class="chord-indicator" hidden></span>
+            <span id="fret-empty" class="muted" hidden>Choose a root to show its scale.</span>
+            <button id="play-scale" type="button" class="icon-button" aria-label="Play scale" title="Play scale"><span class="icon" aria-hidden="true">play_arrow</span></button>
+          </div>
+        </div>
+
+        <section id="video-panel" class="video-panel" aria-labelledby="video-title" hidden>
+          <div id="video-frame" class="video-frame" hidden></div>
+          <div class="video-footer">
+            <div class="video-bar">
+              <div class="video-heading"><h2 id="video-title">Video</h2><span id="video-version" class="video-version" hidden></span></div>
+              <div class="video-actions">
+                <button id="video-edit" type="button" class="icon-button" aria-label="Change YouTube link" aria-controls="video-form" aria-expanded="false" title="Change YouTube link" hidden><span class="link-icon" aria-hidden="true"></span></button>
+                <a id="video-open" class="icon-button" target="_blank" rel="noopener noreferrer" aria-label="Find on YouTube" title="Find on YouTube"><span class="icon" aria-hidden="true">search</span></a>
+                <button id="video-close" type="button" class="icon-button" aria-label="Close video" title="Close video"><span class="icon" aria-hidden="true">close</span></button>
+              </div>
+            </div>
+            <form id="video-form" class="search video-form" hidden>
+              <label for="video-url" class="visually-hidden">YouTube video link</label>
+              <input id="video-url" type="text" placeholder="Paste a YouTube link" inputmode="url" autocomplete="off">
+              <button type="submit" class="icon-button" aria-label="Load video" title="Load video"><span class="icon" aria-hidden="true">play_arrow</span></button>
+            </form>
+            <p id="video-status" class="card-footnote" role="status" hidden></p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <div class="practice-grid">
+      <section class="practice-panel" id="tab-panel" aria-labelledby="tab-title">
+        <div class="panel-top">
+          <h2 id="tab-title">Tab</h2>
+          <div class="tab-actions">
+            <button type="button" id="clear-tab" class="icon-button" aria-label="Close imported tab" title="Close imported tab" hidden><span class="icon" aria-hidden="true">close</span></button>
+            <button type="button" id="import-tab" class="icon-button" aria-label="Open tab file" title="Open tab file"><span class="icon" aria-hidden="true">folder_open</span></button>
+            <input id="tab-file" type="file" accept=".txt,.tab,.gp,.gp3,.gp4,.gp5,.gpx,.gp7,.gp8,.musicxml,.mxl,.xml" hidden>
+            <a id="tab-link" class="icon-button" target="_blank" rel="noopener noreferrer" aria-label="Open published tab" title="Open published tab"><span class="icon" aria-hidden="true">arrow_outward</span></a>
+          </div>
+        </div>
+        <div class="practice-tools">
+          <label class="control source-control" id="tab-provider-control" hidden><span class="visually-hidden">Tab source</span><select id="tab-provider"></select></label>
+          <div class="practice-heading" id="phrase-heading">
+            <h3 id="phrase-title">Scale exercise</h3>
+            <button type="button" id="play-tab" class="icon-button" aria-label="Play tab" title="Play tab"><span class="icon" aria-hidden="true">play_arrow</span></button>
+          </div>
+          <label class="control" id="score-track-control" hidden><span class="visually-hidden">Tab track</span><select id="score-track"></select></label>
+        </div>
+        <div>
+          <div class="practice-content">
+            <pre id="tab" class="tab" tabindex="0" aria-label="Guitar tablature"></pre>
+            <div id="score" class="score" aria-label="Guitar tablature" hidden></div>
+          </div>
+          <p id="tab-status" class="card-footnote" role="status" hidden></p>
+        </div>
+      </section>
+
+      <section class="practice-panel" aria-labelledby="chord-title">
+        <div class="panel-top">
+          <h2 id="chord-title">Chords</h2>
+          <a id="chord-link" class="icon-button" target="_blank" rel="noopener noreferrer" aria-label="Open chord chart" title="Open chord chart"><span class="icon" aria-hidden="true">arrow_outward</span></a>
+        </div>
+        <div class="practice-tools">
+          <label class="control source-control" id="chord-provider-control" hidden><span class="visually-hidden">Chord source</span><select id="chord-provider"></select></label>
+          <label id="chord-head" class="control"><span class="visually-hidden">Chord section</span><select id="chord-section"></select></label>
+          <p id="chord-context" class="muted" hidden>Chords in this key</p>
+        </div>
+        <div>
+          <div class="practice-content">
+            <div id="chords" class="chord-list" aria-label="Chord shapes"></div>
+            <p id="progression" class="progression"></p>
+            <p id="chord-description" class="muted" hidden>See the chord chart.</p>
+          </div>
+          <p class="card-footnote" id="chord-note" hidden></p>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

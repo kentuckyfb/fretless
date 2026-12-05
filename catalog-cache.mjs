@@ -1,0 +1,36 @@
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+
+const directory = new URL('./.local/', import.meta.url);
+const file = new URL('catalog-cache-v1.json', directory);
+const temporary = new URL(`catalog-cache-${process.pid}.tmp`, directory);
+const limit = 250;
+const pending = new Map();
+let saved = Promise.resolve();
+
+const entries = await readFile(file, 'utf8').then(text => {
+  const savedEntries = JSON.parse(text);
+  return new Map(savedEntries.filter(([key, entry]) => typeof key === 'string' && entry?.until > Date.now()).slice(-limit));
+}).catch(() => new Map());
+
+export function cachedCatalog(key, load, ttl) {
+  const entry = entries.get(key);
+  if (entry?.until > Date.now()) return Promise.resolve(entry.data);
+  if (pending.has(key)) return pending.get(key);
+
+  const request = Promise.resolve().then(load).then(async data => {
+    entries.delete(key);
+    entries.set(key, { data, until: Date.now() + ttl(data) });
+    if (entries.size > limit) entries.delete(entries.keys().next().value);
+
+    saved = saved.then(async () => {
+      await mkdir(directory, { recursive: true });
+      await writeFile(temporary, JSON.stringify([...entries]));
+      await rename(temporary, file);
+    }).catch(error => console.warn('Could not save catalog cache:', error.code ?? error.message));
+    await saved;
+    return data;
+  }).finally(() => pending.delete(key));
+
+  pending.set(key, request);
+  return request;
+}
