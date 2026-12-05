@@ -56,30 +56,8 @@ function getAudioContext() {
   return audio;
 }
 
-function drawTempo(canvas, bpm) {
-  const display = canvas.getContext('2d');
-  if (!display) return;
-  // Top, upper right, lower right, bottom, lower left, upper left, middle.
-  const segments = [
-    [3, 2, 7, 2], [10, 4, 2, 6], [10, 12, 2, 6],
-    [3, 18, 7, 2], [1, 12, 2, 6], [1, 4, 2, 6], [3, 10, 7, 2],
-  ];
-  const digits = ['012345', '12', '01346', '01236', '1256', '02356', '023456', '012', '0123456', '012356'];
-  const value = String(bpm).padStart(3, ' ');
-  display.clearRect(0, 0, canvas.width, canvas.height);
-  [...value].forEach((digit, place) => {
-    const lit = digits[digit] ?? '';
-    segments.forEach(([x, y, width, height], index) => {
-      display.fillStyle = lit.includes(String(index)) ? '#ffd49d' : '#362f26';
-      display.fillRect(x + place * 15, y, width, height);
-    });
-  });
-  canvas.hidden = false;
-}
-
 function setupMetronome() {
   const input = $('metronome-bpm');
-  const display = $('tempo-digits');
   const decrease = $('bpm-down');
   const increase = $('bpm-up');
   const toggle = $('metronome-toggle');
@@ -91,14 +69,10 @@ function setupMetronome() {
   let customTempo = false;
   let output;
   let timer;
-  let beatTimer;
-  let releaseLight;
-  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
 
   function setTempo(value) {
     if (Number.isFinite(value)) bpm = Math.min(maxBpm, Math.max(minBpm, Math.round(value)));
     input.value = bpm;
-    drawTempo(display, bpm);
     decrease.disabled = bpm === minBpm;
     increase.disabled = bpm === maxBpm;
   }
@@ -110,9 +84,6 @@ function setupMetronome() {
 
   function stop() {
     clearInterval(timer);
-    clearTimeout(beatTimer);
-    clearTimeout(releaseLight);
-    toggle.removeAttribute('data-beat');
     output?.disconnect();
     output = undefined;
     toggle.setAttribute('aria-pressed', 'false');
@@ -152,13 +123,6 @@ function setupMetronome() {
         };
         click.start(time);
         click.stop(time + 0.036);
-        if (motion.matches && !document.hidden) {
-          beatTimer = setTimeout(() => {
-            if (output !== channel) return;
-            toggle.setAttribute('data-beat', '');
-            releaseLight = setTimeout(() => toggle.removeAttribute('data-beat'), 72);
-          }, Math.max(0, (time - context.currentTime) * 1000));
-        }
       }
 
       tick();
