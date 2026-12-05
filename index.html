@@ -198,16 +198,16 @@
         <label class="control"><span>Tuning</span><select id="tuning"></select></label>
         <label class="control"><span>Frets</span><select id="range"></select></label>
         <label class="control"><span>Labels</span><select id="board-labels"><option value="note">Note names</option><option value="degree">Scale degrees</option><option value="off">Hidden</option></select></label>
-        <button type="button" class="settings-sound" id="sound" aria-pressed="true"><span>Note sound</span><span class="icon" id="sound-icon" aria-hidden="true">volume_up</span></button>
+        <button type="button" class="settings-sound" id="sound" aria-pressed="true"><span>Note sound</span><span class="settings-switch" aria-hidden="true"></span></button>
       </section>
       <section class="settings-group" aria-labelledby="settings-audio">
         <h3 id="settings-audio">Audio and recording</h3>
-        <button type="button" class="settings-sound" id="connect-input"><span id="connect-input-label">Connect input</span></button>
-        <div id="input-controls" class="input-controls" hidden>
-          <label class="control"><span class="visually-hidden">Audio input</span><select id="recording-input"></select></label>
+        <button type="button" class="settings-sound" id="connect-input"><span>Audio input</span><span id="connect-input-label">Connect</span></button>
+        <div id="input-controls" class="input-controls settings-device" hidden>
+          <label class="control"><span>Audio input</span><select id="recording-input"></select></label>
           <button type="button" class="icon-button" id="disconnect-input" aria-label="Disconnect input" title="Disconnect input"><span class="icon" aria-hidden="true">close</span></button>
         </div>
-        <button type="button" class="settings-sound" id="tuner-monitor" aria-pressed="false" disabled><span>Input monitoring</span><span class="icon" aria-hidden="true">volume_off</span></button>
+        <button type="button" class="settings-sound" id="tuner-monitor" aria-pressed="false" disabled><span>Input monitoring</span><span class="settings-switch" aria-hidden="true"></span></button>
         <button type="button" class="settings-sound" id="settings-record-folder"><span>Recording folder</span><span id="record-folder-name">Choose…</span></button>
         <label class="settings-sound upload-button">Find key from audio file
           <input type="file" accept="audio/*,.flac,.wav,.m4a,.mp3,.ogg,.webm" id="audio-file">
@@ -215,21 +215,25 @@
         <p id="recorder-status" class="audio-status" role="status" hidden></p>
         <p id="audio-status" class="audio-status" role="status"></p>
       </section>
-      <section class="settings-group" aria-labelledby="settings-song">
+      <section class="settings-group song-settings" aria-labelledby="settings-song">
         <h3 id="settings-song">Song sources</h3>
-        <label id="key-provider-control" class="control source-control" hidden><span>Key source</span><select id="key-provider"></select></label>
-        <label class="control source-control" id="tab-provider-control" hidden><span>Tab source</span><select id="tab-provider"></select></label>
-        <label class="control source-control" id="chord-provider-control" hidden><span>Chord source</span><select id="chord-provider"></select></label>
-        <details id="sources-popover" class="settings-disclosure">
-          <summary>Source details</summary>
-          <div id="sources-list"></div>
-        </details>
-        <button type="button" class="settings-sound" id="video-edit" aria-controls="video-form" aria-expanded="false">Change YouTube link</button>
+        <div class="source-preferences">
+          <label id="key-provider-control" class="control source-control" hidden><span>Key</span><select id="key-provider"></select></label>
+          <label class="control source-control" id="tab-provider-control" hidden><span>Tab</span><select id="tab-provider"></select></label>
+          <label class="control source-control" id="chord-provider-control" hidden><span>Chords</span><select id="chord-provider"></select></label>
+        </div>
+        <div class="source-actions">
+          <button type="button" class="settings-sound" id="video-edit" aria-controls="video-form" aria-expanded="false">Change YouTube link</button>
+        </div>
         <form id="video-form" class="search video-form" hidden>
           <label for="video-url" class="visually-hidden">YouTube video link</label>
           <input id="video-url" type="text" placeholder="Paste a YouTube link" inputmode="url" autocomplete="off">
           <button type="submit" class="icon-button" aria-label="Load video" title="Load video"><span class="icon" aria-hidden="true">play_arrow</span></button>
         </form>
+        <details id="sources-popover" class="settings-disclosure">
+          <summary>Source details</summary>
+          <div id="sources-list"></div>
+        </details>
       </section>
     </section>
   </main>

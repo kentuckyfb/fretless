@@ -788,7 +788,6 @@ $('sound').addEventListener('click', () => {
   $('sound').setAttribute('aria-pressed', String(state.sound));
   const label = state.sound ? 'Mute sound' : 'Enable sound';
   $('sound').title = label;
-  $('sound-icon').textContent = state.sound ? 'volume_up' : 'volume_off';
 });
 $('root').addEventListener('change', () => {
   stopPlayback();

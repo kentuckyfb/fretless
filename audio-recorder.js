@@ -229,7 +229,6 @@ export function setupAudioRecorder() {
   function setMonitoring(enabled) {
     monitor?.gain.setTargetAtTime(enabled ? 0.75 : 0, monitor.context.currentTime, 0.01);
     monitorButton.setAttribute('aria-pressed', String(enabled));
-    monitorButton.querySelector('.icon').textContent = enabled ? 'volume_up' : 'volume_off';
   }
 
   setTargets();
@@ -244,7 +243,7 @@ export function setupAudioRecorder() {
     const busy = connecting || Boolean(recorder);
     connect.hidden = Boolean(stream);
     connect.disabled = connecting;
-    connectLabel.textContent = connecting ? 'Connecting…' : 'Connect input';
+    connectLabel.textContent = connecting ? 'Connecting…' : 'Connect';
     inputControls.hidden = !stream;
     tunerConnect.hidden = Boolean(stream);
     tunerConnect.disabled = connecting;
@@ -289,6 +288,7 @@ export function setupAudioRecorder() {
     }
     input.replaceChildren(...choices);
     input.value = selected;
+    input.title = input.selectedOptions[0]?.text ?? '';
   }
 
   function startMeter(next) {
