@@ -262,7 +262,7 @@ h1, h2, h3, p { margin: 0; }
 .tuner[data-locked] .tuner-gauge span { background: var(--chord); }
 .tuner[data-locked] :is(#tuner-note, #tuner-status) { color: var(--chord); }
 @media (prefers-reduced-motion: no-preference) {
-  .tuner-gauge span { transition: left 160ms ease-out; }
+  .tuner-gauge span { transition: left 70ms ease-out; }
 }
 .recorder-panel {
   --record-color: #f391a2;

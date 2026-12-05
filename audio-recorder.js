@@ -177,7 +177,7 @@ export function setupAudioRecorder(reflowMenu) {
       highlightString(-1);
       return;
     }
-    smoothedMidi = Math.abs(midi - smoothedMidi) < 0.8 ? smoothedMidi + 0.24 * (midi - smoothedMidi) : midi;
+    smoothedMidi = Math.abs(midi - smoothedMidi) < 0.8 ? smoothedMidi + 0.36 * (midi - smoothedMidi) : midi;
     const cents = Math.round((smoothedMidi - target) * 100);
     const locked = Math.abs(cents) <= (tuner.hasAttribute('data-locked') ? 6 : 3);
     note.textContent = noteName(target);
@@ -192,7 +192,7 @@ export function setupAudioRecorder(reflowMenu) {
   function readPitch(hz) {
     const now = performance.now();
     if (!hz) {
-      if (now - lastPitch > 450 && recentPitches.length) showPitch();
+      if (now - lastPitch > 260 && recentPitches.length) showPitch();
       return;
     }
     lastPitch = now;
@@ -294,9 +294,10 @@ export function setupAudioRecorder(reflowMenu) {
     let context;
     let analyser;
     try {
-      context = new AudioContext();
+      context = new AudioContext({ latencyHint: 'interactive' });
       analyser = context.createAnalyser();
-      analyser.fftSize = 8192;
+      // Keep enough samples for low guitar notes without waiting on an oversized window.
+      analyser.fftSize = Math.max(4096, 2 ** Math.ceil(Math.log2(context.sampleRate * 0.065)));
       const source = context.createMediaStreamSource(next);
       source.connect(analyser);
       monitor = context.createGain();
@@ -318,9 +319,10 @@ export function setupAudioRecorder(reflowMenu) {
       }
       if (recorder?.state === 'recording') {
         const seconds = Math.floor((performance.now() - startedAt) / 1000);
-        time.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+        const elapsed = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+        if (time.textContent !== elapsed) time.textContent = elapsed;
       }
-    }, 75);
+    }, 30);
     stopMeter = () => {
       clearInterval(timer);
       context?.close().catch(() => {});
@@ -345,7 +347,7 @@ export function setupAudioRecorder(reflowMenu) {
     render('');
     let message = '';
     try {
-      const audio = { channelCount: { ideal: 2 }, echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+      const audio = { channelCount: { ideal: 2 }, latency: { ideal: 0.01 }, echoCancellation: false, noiseSuppression: false, autoGainControl: false };
       if (deviceId) audio.deviceId = { exact: deviceId };
       const next = await devices.getUserMedia({ audio });
       const track = next.getAudioTracks()[0];
