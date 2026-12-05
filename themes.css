@@ -1,0 +1,237 @@
+:root[data-theme='pixel'] {
+  --canvas: #0b1328;
+  --surface: #121f39;
+  --raised: #1e3152;
+  --hover: #283f64;
+  --ink: #edf6ff;
+  --muted: #b5c9df;
+  --line: #354f73;
+  --board: #0c172b;
+  --accent: #98e7ff;
+  --accent-wash: #203b61;
+  --chord: #ffd395;
+  --tempo-color: #b8eaff;
+  --theme-panel: #172744;
+  --theme-edge: #648cb9;
+  --theme-radius: 4px;
+  --screen-radius: 2px;
+  --screen-face: repeating-linear-gradient(#a3d2ff08 0 1px, transparent 1px 3px), #102340;
+  --control: linear-gradient(#29456c 50%, #203655 50%);
+  --chassis: linear-gradient(155deg, #293c5f, #152747 58%, #111e36);
+  --header-metal: #1a2d4d;
+  --header-ink: var(--accent);
+  --bevel: inset 0 1px #abd4ff36, inset 0 -2px #070e1d;
+  --theme-shadow: 4px 5px #070d1b;
+  background:
+    radial-gradient(ellipse at 46% 0%, #34568347, transparent 72%),
+    radial-gradient(circle, #91c3ff22 1px, transparent 1px) 0 0 / 10px 10px,
+    var(--canvas);
+}
+
+:root[data-theme='silver'] {
+  --canvas: #262c32;
+  --surface: #293137;
+  --raised: #3b444b;
+  --hover: #4f5b64;
+  --ink: #f4f7fa;
+  --muted: #c1cbd2;
+  --line: #65717b;
+  --board: #1b2126;
+  --accent: #ffe0ac;
+  --accent-wash: #4a3929;
+  --chord: #a8e5f0;
+  --tempo-color: #ffe0ac;
+  --theme-panel: linear-gradient(160deg, #3b454e, #293139);
+  --fret-face: #2c353d;
+  --theme-edge: #a9b5bd;
+  --theme-radius: 13px;
+  --screen-face: radial-gradient(ellipse at 50% 0%, #394248, #1b2227 84%);
+  --control: linear-gradient(#59656e, #424d56 52%, #343d44 53%, #414a52);
+  --chassis: var(--brush), linear-gradient(151deg, #d8e1e6, #778792 30%, #b1bec5 47%, #657680 69%, #adb7bf);
+  --header-metal: linear-gradient(#e5ecef, #9caab4 51%, #8596a2 52%, #abb9c2);
+  --header-ink: #20262b;
+  --theme-shadow: 0 14px 46px #1015199e;
+  background: radial-gradient(ellipse at 44% 0%, #657681, #303b43 66%, #20272c);
+}
+
+:root[data-theme='minimal'] {
+  --canvas: #111216;
+  --surface: #191b22;
+  --raised: #22252e;
+  --hover: #303442;
+  --ink: #f3f2f7;
+  --muted: #bfc0cc;
+  --line: #343844;
+  --board: #111318;
+  --accent: #cbbcff;
+  --accent-wash: #332b49;
+  --chord: #a6e6d4;
+  --tempo-color: var(--accent);
+  --theme-panel: #181a21;
+  --theme-edge: #363945;
+  --theme-radius: 7px;
+  --screen-radius: 6px;
+  --screen-face: #151720;
+  --control: #242733;
+  --chassis: #15171e;
+  --header-metal: #191b23;
+  --header-ink: var(--ink);
+  --bevel: none;
+  --recess: none;
+  --theme-shadow: none;
+  background: var(--canvas);
+}
+
+:root:is([data-theme='pixel'], [data-theme='silver'], [data-theme='minimal']) {
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 25%, transparent);
+
+  .workspace, .workspace-header, .workbench, .hardware-strip, .tempo-pod,
+  .recorder-panel, .tuner, .tuner-options, .settings-group, .settings-disclosure,
+  .practice-panel, .video-panel {
+    border-color: var(--theme-edge);
+    border-radius: var(--theme-radius);
+    background: var(--theme-panel);
+    box-shadow: var(--bevel);
+  }
+
+  .workspace { background: var(--chassis); box-shadow: var(--bevel), var(--theme-shadow, 0 0 transparent); }
+  .workspace-header { background: var(--header-metal); }
+  .brand, .brand strong { color: var(--header-ink); text-shadow: none; }
+  .brand-mark { background: var(--board); border-color: var(--theme-edge); box-shadow: var(--bevel); }
+  .workspace-tabs { background: var(--board); }
+  .workspace-tabs button { border-color: var(--line); }
+
+  .track-row, .workbench-toolbar, .fret-scroll, .fret-bottom, .settings-group > h3,
+  .practice-panel .panel-top, .video-panel .panel-top, .transport-line, .backing-track .audio-seek {
+    border-color: var(--line);
+    border-radius: var(--screen-radius);
+    background: var(--screen-face);
+    box-shadow: var(--recess);
+  }
+
+  .track-info h1 { color: var(--accent); text-shadow: none; }
+  .track-meta { color: var(--muted); }
+  .fret-scroll { scrollbar-color: var(--theme-edge) var(--board); }
+  .fret-cell { background: var(--fret-face, var(--theme-panel)); border-right-color: var(--line); }
+  .fret-cell.alt { background: var(--raised); }
+  .fret-cell.open, .string-name { background: var(--board); }
+  .fret-cell.open { border-right-color: var(--theme-edge); }
+  .dot { background: var(--control); border-color: var(--line); }
+  .dot.root { background: var(--accent); border-color: var(--accent); color: var(--canvas); box-shadow: none; }
+  .dot.chord-tone { box-shadow: 0 0 0 2px var(--chord); }
+  .dot.chord-only { background: var(--accent-wash); border-color: var(--chord); }
+  .dot:hover, .dot.sounding { color: var(--canvas); background: var(--ink); border-color: var(--ink); }
+  .scale-note:first-child { background: var(--accent-wash); }
+
+  .tempo-display, #metronome-bpm { color: var(--tempo-color); text-shadow: none; }
+  .metronome, #search-form, .search { border-color: var(--line); background: var(--board); }
+  .metronome #metronome-toggle, .workbench-tools > .icon-button, .video-form > .icon-button {
+    border-color: var(--line);
+    background: var(--control);
+  }
+  .metronome #metronome-toggle[aria-pressed='true'] { background: var(--accent-wash); border-color: var(--accent); }
+  .metronome-light { border-color: var(--line); background: var(--raised); }
+  .metronome #metronome-toggle[aria-pressed='true'] .metronome-light {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  .metronome #metronome-toggle[data-running] .metronome-light { box-shadow: 0 0 9px var(--accent); }
+
+  .tuner-display::before {
+    border-color: var(--theme-edge);
+    background: var(--screen-face);
+    box-shadow: inset 0 0 0 4px var(--board), inset 0 0 0 6px var(--line);
+  }
+  .tuner-arc { stroke: var(--theme-edge); }
+  .tuner-ticks { stroke: var(--muted); }
+  #tuner-note { text-shadow: 0 0 13px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .tuner[data-locked] #tuner-note { text-shadow: 0 0 13px color-mix(in srgb, var(--chord) 35%, transparent); }
+  #connect-input-label, #record-folder-name, .tab, .score { border-color: var(--line); }
+
+  .control select:hover, .recorder-panel .icon-button:hover, .audio-connect:hover,
+  .tuner-strings button:hover, .chord-card:hover, .video-form > .icon-button:hover {
+    background: var(--hover);
+    border-color: var(--theme-edge);
+  }
+  .workspace-tabs button[aria-selected='true'], .tuner-strings button[aria-pressed='true'],
+  .tuner-strings button.sounding-target, .chord-card[aria-pressed='true'],
+  .recorder-panel [data-playing], .workbench-tools > .icon-button[aria-expanded='true'],
+  .settings-sound[aria-pressed='true'] .settings-switch {
+    background: var(--accent-wash);
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: var(--recess);
+  }
+
+  .audio-seek { --track-fill: linear-gradient(to right, var(--accent) var(--position, 0%), var(--line) var(--position, 0%)); }
+  #input-level::-webkit-meter-bar { background: var(--line); }
+  #input-level::-webkit-meter-optimum-value {
+    background: repeating-linear-gradient(90deg, var(--accent) 0 3px, var(--accent-wash) 3px 4px);
+  }
+}
+
+:root[data-theme='pixel'] {
+  .brand strong, .track-info h1, .workspace-tabs button,
+  .panel-top h2, .workbench-toolbar h2, .settings-group h3 { font-family: var(--mono); }
+  .brand strong { font-style: normal; }
+  .brand-mark, .workspace-tabs, .workspace-tabs button, #search-form, .metronome,
+  .metronome .icon-button, .recorder-panel .icon-button, .workbench-tools > .icon-button,
+  .video-form > .icon-button, .dot, .chord-card, .control select, .tuner-strings button { border-radius: 2px; }
+  .dot.root { box-shadow: 0 0 6px #7bdeff55; }
+  .dot.root.chord-tone { box-shadow: 0 0 0 2px var(--chord); }
+  .tuner-display::before { border-radius: 12%; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .dot.sounding { animation: pixel-note 200ms steps(3, end) both; }
+  }
+
+  @media (min-width: 741px) {
+    .workspace-tabs { justify-self: center; }
+    .workbench { grid-template-columns: minmax(0, 1fr); }
+    .workbench-toolbar { grid-template-columns: auto minmax(0, 1fr) auto; }
+  }
+}
+
+:root[data-theme='silver'] {
+  .workspace { width: min(1280px, calc(100% - 2 * var(--gutter))); }
+  .workspace-header { border-radius: 24px 14px 24px 14px; }
+  .workbench { background: var(--chassis); }
+  .hardware-strip { background: var(--header-metal); }
+  .tempo-pod { border-radius: 22px; }
+  .brand strong { text-shadow: 0 1px #eff5f5bb; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.workspace-tabs button, .recorder-panel .icon-button, .tuner-strings button) { transition: translate 90ms ease-out; }
+    :is(.workspace-tabs button, .recorder-panel .icon-button, .tuner-strings button):not(:disabled):active { translate: 0 1px; }
+  }
+}
+
+:root[data-theme='minimal'] {
+  .workspace { padding: 0; border: 0; background: transparent; box-shadow: none; }
+  .workspace-header {
+    padding-inline: 0;
+    border-width: 0 0 1px;
+    border-radius: 0;
+    background: transparent;
+  }
+  .brand strong { font-style: normal; }
+  .workbench { padding: 0; border: 0; background: transparent; }
+  .tempo-pod { padding: 4px; }
+  .hardware-strip { padding: 0; border: 0; background: transparent; }
+  .tuner { border: 0; background: transparent; }
+  .tuner-options { background: transparent; }
+  .track-info h1, .settings-group > h3, .practice-panel .panel-top, .video-panel .panel-top { color: var(--ink); }
+  .settings-group > h3, .practice-panel .panel-top, .video-panel .panel-top {
+    padding-inline: 0;
+    border-width: 0 0 1px;
+    border-radius: 0;
+    background: transparent;
+  }
+  .fret-bottom { background: transparent; border-color: transparent; }
+  .recorder-panel .icon-button, .metronome #metronome-toggle { border-radius: var(--theme-radius); }
+}
+
+@keyframes pixel-note {
+  from { box-shadow: 0 0 0 2px var(--accent), 0 0 11px var(--accent); }
+  to { box-shadow: 0 0 0 1px var(--accent-wash); }
+}

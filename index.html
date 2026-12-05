@@ -7,8 +7,10 @@
   <meta name="description" content="Find a song’s key, map it on the guitar fretboard, and practice with tabs and chord shapes.">
   <title>Fretless</title>
   <link rel="icon" href="data:,">
+  <script src="/theme.js"></script>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/retro.css">
+  <link rel="stylesheet" href="/themes.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -226,7 +228,13 @@
 
     <section id="board-settings" class="settings-view" role="tabpanel" aria-labelledby="tab-settings" tabindex="0" hidden>
       <section class="settings-group" aria-labelledby="settings-fretboard">
-        <h3 id="settings-fretboard">Fretboard</h3>
+        <h3 id="settings-fretboard">Fretboard and display</h3>
+        <label class="control"><span>Theme</span><select id="app-theme">
+          <option value="phosphor">Phosphor Green</option>
+          <option value="pixel">Pixel Blue</option>
+          <option value="silver">Silver Studio</option>
+          <option value="minimal">Midnight Minimal</option>
+        </select></label>
         <label class="control"><span>Tuning</span><select id="tuning"></select></label>
         <label class="control"><span>Frets</span><select id="range"></select></label>
         <label class="control"><span>Labels</span><select id="board-labels"><option value="note">Note names</option><option value="degree">Scale degrees</option><option value="off">Hidden</option></select></label>
