@@ -93,3 +93,42 @@ export async function estimateKey(buffer, sampleRate) {
   if (!candidates.length || candidates[0].score < 0.35) return null;
   return { best: candidates[0], alternative: candidates[1] };
 }
+// Compare successive waveform periods. A fixed window keeps each lag comparable.
+export function guitarPitch(samples, sampleRate) {
+  const stride = 4;
+  const rate = sampleRate / stride;
+  const buffer = new Float32Array(Math.floor(samples.length / stride));
+  let peak = 0;
+  for (let i = 0; i < buffer.length; i++) {
+    const start = i * stride;
+    const value = (samples[start] + samples[start + 1] + samples[start + 2] + samples[start + 3]) / stride;
+    buffer[i] = value;
+    peak = Math.max(peak, Math.abs(value));
+  }
+  if (peak < 0.003) return null;
+
+  const first = Math.floor(rate / 460);
+  const last = Math.ceil(rate / 46);
+  const length = buffer.length - last - 1;
+  if (length < last) return null;
+  const difference = new Float64Array(last + 2);
+  let sum = 0;
+  for (let lag = 1; lag <= last + 1; lag++) {
+    let total = 0;
+    for (let i = 0; i < length; i++) {
+      const delta = buffer[i] - buffer[i + lag];
+      total += delta * delta;
+    }
+    sum += total;
+    difference[lag] = sum ? total * lag / sum : 1;
+  }
+  for (let lag = first; lag <= last; lag++) {
+    const left = difference[lag - 1];
+    const center = difference[lag];
+    const right = difference[lag + 1];
+    if (center >= 0.16 || center > left || center >= right) continue;
+    const offset = (left - right) / (2 * (left - 2 * center + right));
+    return rate / (lag + offset);
+  }
+  return null;
+}

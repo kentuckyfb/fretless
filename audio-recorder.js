@@ -1,3 +1,6 @@
+import { guitarPitch } from './audio-analysis.js';
+import { NOTES, TUNINGS, pc } from './music.js';
+
 const inputErrors = {
   NotAllowedError: 'Allow microphone access in site settings.',
   NotFoundError: 'No recording input found.',
@@ -24,6 +27,15 @@ export function setupAudioRecorder(reflowMenu) {
   const save = element('save-recording');
   const status = element('recorder-status');
   const devices = navigator.mediaDevices;
+  const tuner = element('tuner');
+  const tunerToggle = element('tuner-toggle');
+  const preset = element('tuner-preset');
+  const shift = element('tuner-shift');
+  const string = element('tuner-string');
+  const note = element('tuner-note');
+  const centsOutput = element('tuner-cents');
+  const tunerStatus = element('tuner-status');
+  const monitorButton = element('tuner-monitor');
 
   let stream;
   let connecting = false;
@@ -31,6 +43,74 @@ export function setupAudioRecorder(reflowMenu) {
   let startedAt = 0;
   let stopMeter;
   let takeUrl;
+  let monitor;
+  let smoothedMidi;
+  let targets;
+
+  preset.replaceChildren(...Object.entries(TUNINGS).map(([id, tuning]) => new Option(tuning.name, id)));
+  shift.replaceChildren(...Array.from({ length: 11 }, (_, i) => {
+    const steps = i - 5;
+    return new Option(steps > 0 ? '+' + steps : String(steps), steps);
+  }));
+  shift.value = '0';
+
+  function showPitch(hz) {
+    if (!hz) {
+      smoothedMidi = undefined;
+      note.textContent = '—';
+      centsOutput.textContent = '—';
+      tunerStatus.textContent = stream ? 'Pluck one string' : 'Connect input';
+      tuner.removeAttribute('data-locked');
+      tuner.removeAttribute('data-reading');
+      return;
+    }
+    const midi = 69 + 12 * Math.log2(hz / 440);
+    smoothedMidi = Math.abs(midi - smoothedMidi) < 0.45 ? (smoothedMidi + midi) / 2 : midi;
+    const target = string.value === 'auto'
+      ? targets.reduce((nearest, candidate) => Math.abs(candidate - smoothedMidi) < Math.abs(nearest - smoothedMidi) ? candidate : nearest)
+      : targets[Number(string.value)];
+    const cents = Math.round((smoothedMidi - target) * 100);
+    const locked = Math.abs(cents) <= 3;
+    note.textContent = NOTES[pc(target)] + (Math.floor(target / 12) - 1);
+    centsOutput.textContent = (cents > 0 ? '+' : '') + cents + '¢';
+    tunerStatus.textContent = locked ? 'In tune' : cents < 0 ? 'Flat' : 'Sharp';
+    tuner.style.setProperty('--needle', (50 + Math.max(-50, Math.min(50, cents))) + '%');
+    tuner.toggleAttribute('data-locked', locked);
+    tuner.setAttribute('data-reading', '');
+  }
+
+  function setTargets() {
+    const selected = string.value || 'auto';
+    targets = TUNINGS[preset.value].midi.map(midi => midi + Number(shift.value));
+    string.replaceChildren(new Option('Auto', 'auto'), ...targets.map((target, i) =>
+      new Option((i + 1) + ' · ' + NOTES[pc(target)] + (Math.floor(target / 12) - 1), i)));
+    string.value = selected;
+    showPitch();
+  }
+
+  function setMonitoring(enabled) {
+    monitor?.gain.setTargetAtTime(enabled ? 0.75 : 0, monitor.context.currentTime, 0.01);
+    monitorButton.setAttribute('aria-pressed', String(enabled));
+    monitorButton.firstElementChild.textContent = enabled ? 'volume_up' : 'volume_off';
+  }
+
+  setTargets();
+  preset.addEventListener('change', setTargets);
+  shift.addEventListener('change', setTargets);
+  string.addEventListener('change', () => showPitch());
+  tunerToggle.addEventListener('click', () => {
+    tuner.hidden = !tuner.hidden;
+    tunerToggle.setAttribute('aria-expanded', String(!tuner.hidden));
+    setMonitoring(false);
+    showPitch();
+    render();
+  });
+  monitorButton.addEventListener('click', () => {
+    if (monitor) setMonitoring(monitorButton.getAttribute('aria-pressed') !== 'true');
+  });
+  menu.addEventListener('toggle', () => {
+    if (!menu.open) setMonitoring(false);
+  });
 
   function render(message = status.textContent) {
     const recording = recorder?.state === 'recording';
@@ -39,17 +119,18 @@ export function setupAudioRecorder(reflowMenu) {
     connect.disabled = connecting;
     connectLabel.textContent = connecting ? 'Connecting…' : 'Connect input';
     inputControls.hidden = !stream;
-    recordControls.hidden = !stream;
+    recordControls.hidden = !stream || (!tuner.hidden && !recorder);
+    monitorButton.disabled = !monitor;
     input.disabled = busy;
     disconnect.disabled = busy;
     record.disabled = connecting || Boolean(recorder && !recording);
     recordLabel.textContent = recording ? 'Stop' : 'Record';
     record.title = recording ? 'Stop recording' : 'Start recording';
     menu.toggleAttribute('data-recording', recording);
-    summary.title = recording ? 'Recording in progress' : 'Record or analyze audio';
+    summary.title = recording ? 'Recording in progress' : 'Audio tools';
     summary.setAttribute('aria-label', summary.title);
     if (!recorder) time.textContent = '0:00';
-    take.hidden = !takeUrl || Boolean(recorder);
+    take.hidden = !takeUrl || Boolean(recorder) || !tuner.hidden;
     status.textContent = message;
     status.hidden = !message;
     reflowMenu();
@@ -84,9 +165,12 @@ export function setupAudioRecorder(reflowMenu) {
     try {
       context = new AudioContext();
       analyser = context.createAnalyser();
-      analyser.fftSize = 1024;
-      // The analyser receives the guitar signal without routing it to the speakers.
-      context.createMediaStreamSource(next).connect(analyser);
+      analyser.fftSize = 8192;
+      const source = context.createMediaStreamSource(next);
+      source.connect(analyser);
+      monitor = context.createGain();
+      monitor.gain.value = 0;
+      source.connect(monitor).connect(context.destination);
       context.resume().catch(() => {});
     } catch {
       // Recording does not depend on Web Audio.
@@ -97,6 +181,7 @@ export function setupAudioRecorder(reflowMenu) {
       if (!menu.open) return;
       if (analyser) {
         analyser.getFloatTimeDomainData(samples);
+        if (!tuner.hidden) showPitch(guitarPitch(samples, context.sampleRate));
         let peak = 0;
         for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
         level.value = Math.max(0, 1 + (20 * Math.log10(peak)) / 60);
@@ -114,10 +199,13 @@ export function setupAudioRecorder(reflowMenu) {
   }
 
   function releaseInput() {
+    setMonitoring(false);
+    monitor = undefined;
     stopMeter?.();
     stopMeter = undefined;
     for (const track of stream?.getTracks() ?? []) track.stop();
     stream = undefined;
+    showPitch();
   }
 
   async function connectInput(deviceId) {
@@ -138,6 +226,7 @@ export function setupAudioRecorder(reflowMenu) {
       releaseInput();
       stream = next;
       startMeter(next);
+      showPitch();
       track.addEventListener('ended', () => {
         if (stream !== next) return;
         releaseInput();

@@ -245,6 +245,21 @@ h1, h2, h3, p { margin: 0; }
 .input-controls { flex: 1; }
 .input-controls .control { flex: 1; min-width: 0; }
 .input-controls select { width: 100%; min-width: 0; min-height: var(--icon-size); background: var(--surface); text-overflow: ellipsis; }
+.tuner { display: grid; gap: 6px; }
+.tuner-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px; }
+.tuner-controls select { width: 100%; }
+#tuner-monitor[aria-pressed='true'] { color: var(--accent); background: var(--accent-wash); }
+.tuner-display { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 8px; background: var(--surface); }
+.tuner-display .control { justify-self: start; }
+#tuner-note { font: 650 1.4rem var(--mono); }
+#tuner-cents { justify-self: end; color: var(--muted); font: .75rem var(--mono); }
+#tuner-status { grid-column: 1 / -1; text-align: center; color: var(--muted); font-size: .75rem; }
+.tuner-gauge { grid-column: 1 / -1; position: relative; height: 5px; margin-inline: 4px; background: var(--line); }
+.tuner-gauge::before { content: ''; position: absolute; inset: -3px auto -3px 50%; width: 1px; background: var(--muted); }
+.tuner-gauge span { display: none; position: absolute; inset: -2px auto -2px var(--needle, 50%); width: 3px; transform: translateX(-50%); background: var(--accent); }
+.tuner[data-reading] .tuner-gauge span { display: block; }
+.tuner[data-locked] .tuner-gauge span { background: var(--chord); }
+.tuner[data-locked] :is(#tuner-note, #tuner-status) { color: var(--chord); }
 .audio-toolbar > .upload-button { border-left-color: var(--line); }
 .record-controls {
   display: grid;
