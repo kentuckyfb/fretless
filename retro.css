@@ -13,11 +13,15 @@
   --board: #111915;
   --chord: #94e9ed;
   --shadow: 0 12px 30px #050608b8;
-  --brush: repeating-linear-gradient(0deg, #ffffff0b 0 1px, transparent 1px 3px);
+  --brush: repeating-linear-gradient(0deg, #ffffff06 0 1px, transparent 1px 3px);
   --silver: linear-gradient(165deg, #e8ebed 2%, #7a838b 30%, #b5bdc2 52%, #717a81 70%, #b4bdc0 90%, #4a5359);
   --cast-metal: linear-gradient(150deg, #b0babc 0%, #515e63 18%, #879295 26%, #333f43 42%, #242f32 70%, #637176 93%, #9ba6a8);
   --phosphor: repeating-linear-gradient(#b5ffd407 0 1px, transparent 1px 4px), radial-gradient(ellipse at 50% 22%, #28493a, #152c22 65%, #101b17);
   --panel: linear-gradient(180deg, #3f454b, #30353b 20px, #262a30);
+  --panel-edge: #738085;
+  --panel-radius: 20px 9px 28px 11px / 16px 9px 19px 11px;
+  --screen-edge: #566e64;
+  --screen-radius: 12px 5px 15px 5px;
   --bevel: inset 0 1px #ffffff38, inset 0 -1px #0007;
   --control: linear-gradient(#575e65, #3e444c 49%, #333940 50%, #3a4048);
   --recess: inset 0 2px 5px #000b, 0 1px #ffffff22;
@@ -93,17 +97,18 @@ body {
   box-shadow: var(--recess);
 }
 #search-form .icon-button { border: 0; background: transparent; box-shadow: none; }
-.results { border-radius: 3px; }
+.results { border-color: var(--panel-edge); border-radius: var(--screen-radius); box-shadow: var(--shadow); }
 .result-art { background: var(--raised); }
 
 .recorder-panel,
 .settings-group,
+.settings-disclosure,
 .video-panel,
 .practice-panel {
-  border: 1px solid #5a626a;
-  border-radius: 14px 6px 15px 6px;
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--panel-radius);
   background: var(--panel);
-  box-shadow: var(--bevel), 0 1px 2px #101216;
+  box-shadow: var(--bevel), 0 2px 4px #101216;
 }
 .workbench {
   display: grid;
@@ -130,22 +135,27 @@ body {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--panel-edge);
+  border-radius: 32px 18px 33px 29px / 27px 17px 24px 24px;
+  background: var(--brush), linear-gradient(158deg, #869395, #374348 32%, #202b2e 75%, #647175);
+  box-shadow: var(--bevel), 0 3px 5px #0b1315;
 }
 .tempo-pod {
   display: grid;
   align-items: center;
-  padding: 7px 8px 7px 11px;
-  border: 1px solid #a6afb3;
-  border-radius: 40px 55% 44% 33px / 32px 39px 26px 22px;
+  padding: 4px 9px 4px 6px;
+  border: 1px solid #adb8b9;
+  border-radius: 35px 49% 45% 30px / 28px 31px 25px 24px;
   background: var(--brush), var(--silver);
   box-shadow: inset 0 1px #f0f3f3, inset 0 -2px #1b272a, 0 2px 3px #080e0e;
 }
 .tempo-display {
   display: grid;
   justify-items: center;
-  padding: 3px 6px;
+  padding: 3px 3px;
   color: #ffcb86;
   font: 600 .57rem/1 var(--mono);
   letter-spacing: .12em;
@@ -153,7 +163,7 @@ body {
 .workbench-toolbar {
   margin: 0;
   padding-block: 2px;
-  border-color: #596e68;
+  border-color: var(--screen-edge);
   border-radius: 6px;
   background: linear-gradient(#354643, #253530);
 }
@@ -177,7 +187,7 @@ body {
   max-width: 100%;
   margin-top: 4px;
   padding-inline: 4px 8px;
-  border: 1px solid #566965;
+  border: 1px solid var(--screen-edge);
   border-radius: 5px 16px 19px 5px;
   background: #1b2a27;
   box-shadow: var(--recess);
@@ -197,7 +207,7 @@ body {
 .dot.chord-only { background: linear-gradient(#415943, #263929); border-color: #8aac8b; }
 .dot:hover, .dot.sounding { color: #132c19; background: #edffde; border-color: #fff; }
 .scale-note:first-child { background: #213b26; }
-.metronome { border-color: #323c3c; border-radius: 30px; padding: 4px 4px 4px 9px; background: var(--board); box-shadow: var(--recess); }
+.metronome { border-color: #323c3c; border-radius: 30px; padding: 2px 3px 2px 9px; background: var(--board); box-shadow: var(--recess); }
 #metronome-bpm { height: 22px; color: #ffcb86; font-size: 1.1875rem; text-shadow: 0 0 7px #ffb06170; }
 .metronome .icon-button { height: 27px; border-radius: 50%; }
 .metronome #metronome-toggle {
@@ -297,15 +307,19 @@ body {
 .recorder-panel {
   --record-color: #ffa59d;
   min-width: 0;
-  padding: 8px 12px;
-  border-radius: 20px 26px 44px 18px / 18px 21px 27px 18px;
-  background: var(--brush), linear-gradient(178deg, #3e484d, #263137 80%);
+  align-content: center;
+  padding: 7px 10px;
+  border-radius: 16px 14px 31px 12px / 15px 13px 22px 12px;
+  background: linear-gradient(175deg, #37444a, #243135 82%);
 }
+.recorder-toolbar { min-height: 44px; column-gap: 9px; }
+.recorder-actions, .transport-buttons { gap: 4px; }
+.transport-buttons .record-button { border-color: #a07d7a; }
 .recorder-panel .record-button[data-recording] { background: #452b2b; border-color: #a9615e; box-shadow: var(--recess); }
-.record-feedback { border-radius: 3px; background: var(--board); }
+.record-feedback { border-radius: var(--screen-radius); background: var(--board); }
 .transport-line, .backing-track .audio-seek {
   border: 1px solid #555b60;
-  border-radius: 2px;
+  border-radius: 8px;
   background: var(--board);
   box-shadow: var(--recess);
 }
@@ -315,31 +329,67 @@ body {
 #input-level::-webkit-meter-optimum-value { background: repeating-linear-gradient(90deg, #a5f67f 0 3px, #486747 3px 4px); }
 .audio-seek { --track-fill: linear-gradient(to right, var(--accent) var(--position, 0%), #46564e var(--position, 0%)); }
 
-.practice-panel, .video-panel { padding: 5px 9px 9px; }
-.practice-panel { border-radius: 22px 9px 34px 11px / 17px 9px 24px 9px; }
-#chord-panel { border-radius: 9px 23px 17px 37px / 9px 17px 12px 22px; }
-.tab, .score { background: var(--board); border-color: #626970; border-radius: 3px; }
+.practice-panel, .video-panel { padding: 7px 9px 10px; }
+.practice-panel .panel-top, .video-panel .panel-top {
+  padding-inline: 9px 3px;
+  border: 1px solid var(--screen-edge);
+  border-radius: var(--screen-radius);
+  background: var(--phosphor);
+  color: var(--accent);
+}
+.practice-panel .panel-top .icon-button, .video-panel .panel-top .icon-button { border-radius: 50%; }
+.tab, .score { background: var(--board); border-color: var(--screen-edge); border-radius: 6px; }
 .video-frame { border-color: #737a82; border-radius: 3px; }
 .chord-card { width: 61px; }
 .chord-diagram { --diagram-line: #aeb4ba; }
 .settings-device #recording-input { background: var(--control); }
-.settings-view { width: 100%; align-items: start; }
+.settings-view { width: 100%; }
 .settings-group {
-  border-radius: 26px 10px 34px 11px / 22px 10px 24px 11px;
-  background: var(--brush), var(--panel);
-  border-color: #859294;
-  padding: 13px 14px 15px;
+  --settings-row-height: 39px;
+  gap: 0;
+  padding: 11px 12px 12px;
 }
 .settings-group > h3 {
-  margin-bottom: 4px;
-  padding: 5px 9px;
-  border: 1px solid #667e74;
-  border-radius: 11px 5px 14px 5px;
+  margin-bottom: 5px;
+  padding: 6px 9px;
+  border: 1px solid var(--screen-edge);
+  border-radius: var(--screen-radius);
   color: var(--accent);
   background: var(--phosphor);
 }
-.settings-group .settings-sound { border-bottom: 1px solid #ffffff16; }
-.song-settings { border-radius: 11px 24px 12px 33px; }
+.settings-group > .control, .settings-group .settings-sound, .source-preferences .control {
+  min-height: var(--settings-row-height);
+  border-bottom: 1px solid #ffffff13;
+}
+.settings-group .settings-sound { padding-inline: 0 3px; }
+.settings-group > .settings-sound:last-child, .source-actions > .settings-sound { border-bottom: 0; }
+.settings-group .settings-sound:hover {
+  background: #ffffff0a;
+  color: var(--ink);
+}
+#connect-input-label, #record-folder-name {
+  padding: 3px 9px;
+  border: 1px solid var(--screen-edge);
+  border-radius: 14px;
+  background: var(--board);
+}
+.source-preferences { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.source-preferences .control {
+  display: flex;
+  justify-content: space-between;
+  font-size: .875rem;
+}
+.source-preferences select { width: 63%; }
+.source-preferences .control::after { bottom: auto; }
+.source-actions > .settings-sound { width: 100%; }
+.song-settings .video-form { margin-top: 4px; }
+.settings-disclosure {
+  grid-column: 1 / -1;
+  padding-inline: 12px;
+}
+.settings-disclosure > summary { padding-block: 9px; }
+.settings-disclosure[open] { padding-bottom: 10px; }
+#sources-list { margin-top: 0; }
 .settings-switch { border-color: #7c828a; border-radius: 3px; box-shadow: var(--recess); }
 .settings-switch::before { border-radius: 2px; }
 .settings-sound[aria-pressed='true'] .settings-switch { background: #37563c; }
@@ -347,7 +397,6 @@ body {
 @media (min-width: 850px) {
   .settings-view { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .song-settings { grid-column: auto; }
-  .song-settings:has(#sources-popover[open]) { grid-column: 1 / -1; }
   .practice-grid { --practice-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 }
 
@@ -378,18 +427,34 @@ body {
   }
   .tuner-display { width: min(100%, 290px); }
   .tuner-options { margin: 0; padding: 11px 12px 14px; border-radius: 24px 24px 29px 29px; }
-  .hardware-strip { grid-template-columns: minmax(0, 1fr); gap: 5px; }
-  .tempo-pod { justify-self: start; padding: 4px 5px; }
-  .tempo-display { grid-auto-flow: column; align-items: center; gap: 3px; }
+  .tuner-strings button { min-height: 42px; }
+  .hardware-strip { grid-template-columns: minmax(0, 1fr); gap: 5px; border-radius: var(--panel-radius); }
+  .tempo-pod { padding: 3px 4px; border-radius: 19px 12px 19px 12px; }
+  .metronome {
+    display: grid;
+    grid-template-columns: minmax(16px, 1fr) auto auto auto minmax(43px, 1fr);
+    padding: 2px 4px 2px 10px;
+  }
+  .tempo-display { grid-auto-flow: column; align-items: center; gap: 4px; }
+  .metronome .icon-button { width: 38px; height: 38px; flex-basis: 38px; }
+  .metronome #metronome-toggle { justify-self: end; }
+  .settings-group { --settings-row-height: 43px; }
 }
 
 @media (max-width: 540px) {
   .workspace { padding: 8px; border-radius: 25px 14px 28px 14px; }
   .workspace-header { padding: 7px; border-radius: 16px 10px 18px 10px; }
+  .workspace-tabs button { min-height: 37px; }
   .workbench { padding: 5px; border-radius: 21px 9px 24px 10px; }
   .workbench-toolbar { grid-template: 'title tools' auto 'scale scale' auto / minmax(0, 1fr) auto; gap: 0 5px; padding: 0 6px 4px; }
-  .recorder-panel { padding-inline: 6px; }
-  .practice-panel, .video-panel { padding-inline: 6px; }
+  .recorder-panel { padding-inline: 7px; }
+  .recorder-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+  .recorder-toolbar h2 { grid-column: 1; }
+  .recorder-actions { grid-area: 1 / 2; border-inline-start: 0; }
+  .record-controls { grid-column: 1 / -1; }
+  .recorder-panel .icon-button { --icon-size: 39px; }
+  .recording-take { gap: 6px; }
+  .practice-panel, .video-panel { padding-inline: 7px; }
 }
 
 @media (min-width: 370px) and (max-width: 740px) {
