@@ -386,7 +386,7 @@ h1, h2, h3, p { margin: 0; }
 }
 .recording-take { padding-top: 4px; border-top: 1px solid var(--line); }
 .take-player .control { min-width: 0; max-width: min(100%, 280px); }
-.take-player select { appearance: none; width: 100%; min-width: 0; padding: 0 24px 0 6px; text-overflow: ellipsis; }
+.take-player select { width: 100%; min-width: 0; text-overflow: ellipsis; }
 #remove-take:hover { color: var(--record-color); }
 .backing-track { gap: 8px; }
 .backing-track .audio-seek { flex: 1; }
