@@ -13,18 +13,18 @@
   --tempo-color: #b8eaff;
   --theme-panel: #172744;
   --theme-edge: #456890;
-  --theme-radius: 4px;
-  --screen-radius: 2px;
+  --theme-radius: 15px;
+  --screen-radius: 9px;
   --screen-face: repeating-linear-gradient(#a3d2ff08 0 1px, transparent 1px 3px), #102340;
-  --control: linear-gradient(#29456c 50%, #203655 50%);
-  --chassis: linear-gradient(155deg, #21375a, #152747 58%, #111e36);
+  --control: linear-gradient(#29456c, #203655 60%, #1a2d49);
+  --chassis: linear-gradient(155deg, #263c5d, #152747 49%, #111e36);
   --header-metal: #1a2d4d;
   --header-ink: var(--accent);
   --bevel: inset 0 1px #abd4ff36, inset 0 -2px #070e1d;
-  --theme-shadow: 4px 5px #070d1b;
+  --theme-shadow: 0 13px 34px #070d1bb5;
   background:
     radial-gradient(ellipse at 46% 0%, #34568347, transparent 72%),
-    radial-gradient(circle, #91c3ff22 1px, transparent 1px) 0 0 / 10px 10px,
+    radial-gradient(circle, #91c3ff17 1px, transparent 1px) 0 0 / 10px 10px,
     var(--canvas);
 }
 
@@ -165,19 +165,75 @@
   .brand strong, .track-info h1, .workspace-tabs button,
   .panel-top h2, .workbench-toolbar h2, .settings-group h3 { font-family: var(--mono); }
   .brand strong { font-style: normal; }
-  .brand-mark, .workspace-tabs, .workspace-tabs button, #search-form, .metronome,
-  .metronome .icon-button, .recorder-panel .icon-button, .workbench-tools > .icon-button,
-  .video-form > .icon-button, .dot, .chord-card, .control select, .tuner-strings button { border-radius: 2px; }
+  .workspace {
+    border-radius: 37px 17px 38px 17px / 24px 16px 28px 16px;
+    --section-gap: 12px;
+  }
+  .workspace-header {
+    padding-inline: 2px;
+    border-width: 0 0 1px;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .brand-mark { border-radius: 8px 5px 8px 5px; }
+  .control select, .chord-card { border-radius: 7px; }
+  .dot { border-radius: 7px 4px 7px 4px; }
   .dot.root { box-shadow: 0 0 6px #7bdeff55; }
   .dot.root.chord-tone { box-shadow: 0 0 0 2px var(--chord); }
-  .tuner-display::before { border-radius: 12%; }
+  .workbench {
+    padding: 3px;
+    gap: 1px;
+    border-radius: 24px 10px 27px 10px;
+    background: var(--screen-face);
+  }
+  .track-row, .workbench-toolbar, .fret-bottom,
+  .recorder-panel, .practice-panel, .video-panel, .settings-group, .settings-disclosure {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .workbench-toolbar { border-inline-start: 1px solid var(--line); }
+  .fret-scroll {
+    border-width: 1px 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .fret-bottom { margin-top: 0; }
+  .hardware-strip {
+    padding: 0 0 6px;
+    gap: 12px;
+    border-width: 0 0 1px;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .tempo-pod {
+    padding: 3px 5px;
+    border-radius: 30px 26px 23px 22px / 23px 27px 20px 17px;
+    box-shadow: var(--recess);
+  }
+  .recorder-panel { padding-inline: 0; }
+  .practice-panel, .video-panel, .settings-group, .settings-disclosure { padding-inline: 3px; }
+  .practice-panel .panel-top, .video-panel .panel-top, .settings-group > h3, .settings-disclosure {
+    border-width: 0 0 1px;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .settings-group { border-top: 1px solid var(--line); }
+  .settings-disclosure { border-top: 1px solid var(--line); }
 
   @media (prefers-reduced-motion: no-preference) {
     .dot.sounding { animation: pixel-note 200ms steps(3, end) both; }
   }
 
-  @media (min-width: 741px) {
-    .workspace-tabs { justify-self: center; }
+  @media (max-width: 740px) {
+    .workbench-toolbar { border-inline-start: 0; border-top: 1px solid var(--line); }
+  }
+
+  @media (max-width: 700px) {
+    .workspace { border-radius: 24px 12px 27px 12px; }
   }
 }
 
@@ -207,8 +263,6 @@
   .workbench { padding: 0; border: 0; background: transparent; }
   .tempo-pod { padding: 4px; }
   .hardware-strip { padding: 0; border: 0; background: transparent; }
-  .tuner { border: 0; background: transparent; }
-  .tuner-options { background: transparent; }
   .track-info h1, .settings-group > h3, .practice-panel .panel-top, .video-panel .panel-top { color: var(--ink); }
   .settings-group > h3, .practice-panel .panel-top, .video-panel .panel-top {
     padding-inline: 0;
@@ -219,6 +273,56 @@
   .fret-bottom { background: transparent; border-color: transparent; }
   .recorder-panel .icon-button, .metronome #metronome-toggle { border-radius: var(--theme-radius); }
 }
+
+:root:is([data-theme='pixel'], [data-theme='minimal']) {
+  .tuner {
+    width: min(100%, 760px);
+    justify-self: start;
+    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding: 5px;
+    border-radius: 20px 9px 27px 9px;
+  }
+  .tuner-display {
+    width: 100%;
+    min-height: 198px;
+    aspect-ratio: auto;
+    gap: 3px;
+    padding: 10px;
+    border-radius: 15px 6px 20px 6px;
+  }
+  .tuner-display::before {
+    border: 0;
+    border-radius: inherit;
+    box-shadow: var(--recess);
+  }
+  .tuner-gauge { width: min(100%, 265px); }
+  .tuner-reading { min-height: 64px; }
+  .tuner-options {
+    margin: 0;
+    padding: 12px 14px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .tuner-options h2 { color: var(--accent); }
+  .tuner-strings button { min-height: 34px; border-radius: 7px; }
+  #tuner-connect { border-color: var(--theme-edge); background: var(--accent-wash); color: var(--accent); }
+  #tuner-connect:hover { border-color: var(--accent); }
+
+  @media (max-width: 660px) {
+    .tuner { grid-template-columns: minmax(0, 1fr); }
+    .tuner-display { min-height: 175px; }
+    .tuner-options { padding: 11px 8px 8px; }
+    .tuner-strings button { min-height: 38px; }
+  }
+}
+
+:root[data-theme='pixel'] .tuner { width: 100%; border-radius: 25px 11px 31px 12px; }
+:root[data-theme='pixel'] .tuner-display { border-radius: 20px 8px 25px 8px; }
+:root[data-theme='pixel'] .tuner-gauge { width: min(100%, 310px); }
+:root[data-theme='minimal'] .tuner { border-radius: 12px; }
+:root[data-theme='minimal'] .tuner-display { border-radius: 8px; }
 
 @keyframes pixel-note {
   from { box-shadow: 0 0 0 2px var(--accent), 0 0 11px var(--accent); }
@@ -298,12 +402,13 @@
 .fret-panel .dot:is(:hover, .sounding) { background: var(--ink); border-color: var(--ink); color: var(--board); }
 .fret-panel .dot:focus-visible { outline-offset: 1px; }
 
-/* Recessed selector with independent, latched hardware keys. */
+/* The stepped ends follow the radius of the console above the display. */
 .workspace-header .workspace-tabs {
+  justify-self: start;
   gap: 3px;
-  padding: 4px;
-  border: 1px solid color-mix(in srgb, var(--line) 72%, var(--board));
-  border-radius: 7px;
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--line) 75%, var(--board));
+  border-radius: 23px 17px 22px 16px / 19px 16px 21px 14px;
   background: var(--board);
   box-shadow: var(--recess);
 }
@@ -314,18 +419,20 @@
   gap: 7px;
   min-height: 33px;
   padding-inline: 11px;
-  border-radius: 4px;
+  border-radius: 12px;
   font-size: .8125rem;
   white-space: nowrap;
 }
+.workspace-header .workspace-tabs button:first-child { border-radius: 21px 12px 12px 16px; }
+.workspace-header .workspace-tabs button:last-child { border-radius: 12px 16px 21px 12px; }
 .workspace-header .workspace-tabs button::before {
   content: '';
   flex: 0 0 5px;
   width: 5px;
   height: 5px;
-  border-radius: 1px;
+  border-radius: 50%;
   background: var(--muted);
-  opacity: .48;
+  opacity: .28;
 }
 .workspace-header .workspace-tabs button[aria-selected='true'] {
   background: var(--accent-wash);
