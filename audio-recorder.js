@@ -28,10 +28,13 @@ export function setupAudioRecorder(reflowMenu) {
   const status = element('recorder-status');
   const devices = navigator.mediaDevices;
   const tuner = element('tuner');
-  const tunerToggle = element('tuner-toggle');
+  const tunerConnect = element('tuner-connect');
+  const tunerInput = element('tuner-input');
+  const tunerDisconnect = element('tuner-disconnect');
+  const tunerInputStatus = element('tuner-input-status');
   const preset = element('tuner-preset');
   const shift = element('tuner-shift');
-  const string = element('tuner-string');
+  const strings = element('tuner-strings');
   const note = element('tuner-note');
   const centsOutput = element('tuner-cents');
   const tunerStatus = element('tuner-status');
@@ -46,6 +49,14 @@ export function setupAudioRecorder(reflowMenu) {
   let monitor;
   let smoothedMidi;
   let targets;
+  let selectedString = -1;
+
+  function highlightString(index) {
+    Array.from(strings.children).forEach((button, i) => {
+      button.setAttribute('aria-pressed', String(i === selectedString + 1));
+      button.classList.toggle('sounding-target', i === index + 1 && index >= 0);
+    });
+  }
 
   preset.replaceChildren(...Object.entries(TUNINGS).map(([id, tuning]) => new Option(tuning.name, id)));
   shift.replaceChildren(...Array.from({ length: 11 }, (_, i) => {
@@ -57,21 +68,24 @@ export function setupAudioRecorder(reflowMenu) {
   function showPitch(hz) {
     if (!hz) {
       smoothedMidi = undefined;
-      note.textContent = '—';
+      note.textContent = selectedString < 0 ? '—' : noteName(targets[selectedString]);
       centsOutput.textContent = '—';
       tunerStatus.textContent = stream ? 'Pluck one string' : 'Connect input';
       tuner.removeAttribute('data-locked');
       tuner.removeAttribute('data-reading');
+      highlightString(-1);
       return;
     }
     const midi = 69 + 12 * Math.log2(hz / 440);
     smoothedMidi = Math.abs(midi - smoothedMidi) < 0.45 ? (smoothedMidi + midi) / 2 : midi;
-    const target = string.value === 'auto'
-      ? targets.reduce((nearest, candidate) => Math.abs(candidate - smoothedMidi) < Math.abs(nearest - smoothedMidi) ? candidate : nearest)
-      : targets[Number(string.value)];
+    const index = selectedString < 0
+      ? targets.reduce((nearest, candidate, i) => Math.abs(candidate - smoothedMidi) < Math.abs(targets[nearest] - smoothedMidi) ? i : nearest, 0)
+      : selectedString;
+    const target = targets[index];
     const cents = Math.round((smoothedMidi - target) * 100);
     const locked = Math.abs(cents) <= 3;
-    note.textContent = NOTES[pc(target)] + (Math.floor(target / 12) - 1);
+    note.textContent = noteName(target);
+    highlightString(index);
     centsOutput.textContent = (cents > 0 ? '+' : '') + cents + '¢';
     tunerStatus.textContent = locked ? 'In tune' : cents < 0 ? 'Flat' : 'Sharp';
     tuner.style.setProperty('--needle', (50 + Math.max(-50, Math.min(50, cents))) + '%');
@@ -79,12 +93,23 @@ export function setupAudioRecorder(reflowMenu) {
     tuner.setAttribute('data-reading', '');
   }
 
+  function noteName(midi) {
+    return NOTES[pc(midi)] + (Math.floor(midi / 12) - 1);
+  }
+
   function setTargets() {
-    const selected = string.value || 'auto';
-    targets = TUNINGS[preset.value].midi.map(midi => midi + Number(shift.value));
-    string.replaceChildren(new Option('Auto', 'auto'), ...targets.map((target, i) =>
-      new Option((i + 1) + ' · ' + NOTES[pc(target)] + (Math.floor(target / 12) - 1), i)));
-    string.value = selected;
+    targets = TUNINGS[preset.value].midi.slice().reverse().map(midi => midi + Number(shift.value));
+    strings.replaceChildren(...['Auto', ...targets.map(noteName)].map((label, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      if (i) button.setAttribute('aria-label', 'String ' + (7 - i) + ', ' + label);
+      button.addEventListener('click', () => {
+        selectedString = i - 1;
+        showPitch();
+      });
+      return button;
+    }));
     showPitch();
   }
 
@@ -97,19 +122,8 @@ export function setupAudioRecorder(reflowMenu) {
   setTargets();
   preset.addEventListener('change', setTargets);
   shift.addEventListener('change', setTargets);
-  string.addEventListener('change', () => showPitch());
-  tunerToggle.addEventListener('click', () => {
-    tuner.hidden = !tuner.hidden;
-    tunerToggle.setAttribute('aria-expanded', String(!tuner.hidden));
-    setMonitoring(false);
-    showPitch();
-    render();
-  });
   monitorButton.addEventListener('click', () => {
     if (monitor) setMonitoring(monitorButton.getAttribute('aria-pressed') !== 'true');
-  });
-  menu.addEventListener('toggle', () => {
-    if (!menu.open) setMonitoring(false);
   });
 
   function render(message = status.textContent) {
@@ -119,7 +133,14 @@ export function setupAudioRecorder(reflowMenu) {
     connect.disabled = connecting;
     connectLabel.textContent = connecting ? 'Connecting…' : 'Connect input';
     inputControls.hidden = !stream;
-    recordControls.hidden = !stream || (!tuner.hidden && !recorder);
+    recordControls.hidden = !stream;
+    tunerConnect.hidden = Boolean(stream);
+    tunerConnect.disabled = connecting;
+    tunerConnect.textContent = connecting ? 'Connecting…' : 'Connect input';
+    element('tuner-input-control').hidden = !stream;
+    tunerDisconnect.hidden = !stream;
+    tunerInput.disabled = busy;
+    tunerDisconnect.disabled = busy;
     monitorButton.disabled = !monitor;
     input.disabled = busy;
     disconnect.disabled = busy;
@@ -130,15 +151,18 @@ export function setupAudioRecorder(reflowMenu) {
     summary.title = recording ? 'Recording in progress' : 'Audio tools';
     summary.setAttribute('aria-label', summary.title);
     if (!recorder) time.textContent = '0:00';
-    take.hidden = !takeUrl || Boolean(recorder) || !tuner.hidden;
+    take.hidden = !takeUrl || Boolean(recorder);
     status.textContent = message;
     status.hidden = !message;
+    tunerInputStatus.textContent = message;
+    tunerInputStatus.hidden = !message;
     reflowMenu();
   }
 
   if (!devices?.getUserMedia || !window.MediaRecorder) {
     render('Recording is unavailable in this browser.');
     connect.disabled = true;
+    tunerConnect.disabled = true;
     return;
   }
 
@@ -157,6 +181,8 @@ export function setupAudioRecorder(reflowMenu) {
     }
     input.replaceChildren(...choices);
     input.value = selected;
+    tunerInput.replaceChildren(...choices.map(option => option.cloneNode(true)));
+    tunerInput.value = selected;
   }
 
   function startMeter(next) {
@@ -178,10 +204,9 @@ export function setupAudioRecorder(reflowMenu) {
     }
     const samples = new Float32Array(analyser?.fftSize ?? 0);
     const timer = setInterval(() => {
-      if (!menu.open) return;
       if (analyser) {
         analyser.getFloatTimeDomainData(samples);
-        if (!tuner.hidden) showPitch(guitarPitch(samples, context.sampleRate));
+        showPitch(guitarPitch(samples, context.sampleRate));
         let peak = 0;
         for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
         level.value = Math.max(0, 1 + (20 * Math.log10(peak)) / 60);
@@ -210,7 +235,7 @@ export function setupAudioRecorder(reflowMenu) {
 
   async function connectInput(deviceId) {
     if (connecting || recorder) return;
-    const moveFocus = document.activeElement === connect || document.activeElement === input;
+    const trigger = document.activeElement;
     connecting = true;
     render('');
     let message = '';
@@ -236,12 +261,14 @@ export function setupAudioRecorder(reflowMenu) {
       if (stream !== next) message = 'Input disconnected.';
     } catch (error) {
       input.value = stream?.getAudioTracks()[0].getSettings().deviceId ?? '';
+      tunerInput.value = input.value;
       message = inputErrors[error.name] ?? 'Could not connect to the audio input.';
     } finally {
       connecting = false;
       render(message);
-      if (moveFocus && menu.open && document.activeElement === document.body) {
-        (stream ? input : connect).focus({ preventScroll: true });
+      if (document.activeElement === document.body) {
+        if (trigger === tunerConnect || trigger === tunerInput) (stream ? tunerInput : tunerConnect).focus({ preventScroll: true });
+        else if (menu.open && (trigger === connect || trigger === input)) (stream ? input : connect).focus({ preventScroll: true });
       }
     }
   }
@@ -286,12 +313,16 @@ export function setupAudioRecorder(reflowMenu) {
   }
 
   connect.addEventListener('click', () => connectInput());
+  tunerConnect.addEventListener('click', () => connectInput());
   input.addEventListener('change', () => connectInput(input.value));
-  disconnect.addEventListener('click', () => {
-    releaseInput();
-    render('');
-    connect.focus({ preventScroll: true });
-  });
+  tunerInput.addEventListener('change', () => connectInput(tunerInput.value));
+  for (const [button, focus] of [[disconnect, connect], [tunerDisconnect, tunerConnect]]) {
+    button.addEventListener('click', () => {
+      releaseInput();
+      render('');
+      focus.focus({ preventScroll: true });
+    });
+  }
   record.addEventListener('click', () => {
     if (recorder?.state === 'recording') {
       recorder.stop();
