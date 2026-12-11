@@ -434,8 +434,8 @@ h1, h2, h3, p { margin: 0; }
 .source-group { break-inside: avoid; min-width: 0; margin-bottom: 10px; padding-top: 7px; border-top: 1px solid var(--line); }
 .source-group h3 { margin-bottom: 2px; color: var(--muted); font-size: .75rem; font-weight: 640; }
 .source-entry { padding-block: 2px; overflow-wrap: anywhere; font-size: .875rem; }
-.source-entry a, .published-tab-note { color: var(--accent); text-decoration: none; }
-.source-entry a:hover, .published-tab-note:hover { text-decoration: underline; }
+.source-entry a { color: var(--accent); text-decoration: none; }
+.source-entry a:hover { text-decoration: underline; }
 .source-entry small { display: block; margin-top: 1px; color: var(--muted); font-size: .75rem; }
 
 .panel-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--icon-size); }
@@ -524,6 +524,37 @@ h1, h2, h3, p { margin: 0; }
 .tab-actions, .practice-heading { display: flex; align-items: center; gap: 3px; }
 .practice-tools { display: flex; align-items: center; gap: 4px 7px; flex-wrap: wrap; min-height: var(--icon-size); margin-bottom: 5px; }
 .practice-heading h3 { color: var(--muted); font-size: .8125rem; font-weight: 550; }
+.song-tab-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 5px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--board);
+  color: var(--accent);
+  text-decoration: none;
+}
+.song-tab-link:hover { border-color: var(--accent); background: var(--surface); }
+.song-tab-link strong { display: block; font-size: .875rem; }
+.song-tab-link small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+.song-tab-link .icon { flex: 0 0 18px; }
+.tab-import-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 10px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: .8125rem;
+}
+.tab-import-option:hover { color: var(--ink); background: var(--hover); }
 .tab { display: block; width: max-content; max-width: 100%; margin: 0; padding: 8px 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); overflow-x: auto; scrollbar-width: thin; font: .8125rem/1.35 var(--mono); }
 .score { width: 100%; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); }
 .progression { color: var(--muted); font: .8125rem/1.4 var(--mono); overflow-wrap: anywhere; }

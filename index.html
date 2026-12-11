@@ -163,26 +163,32 @@
         <div class="practice-grid">
           <section class="practice-panel" id="tab-panel" aria-labelledby="tab-title">
             <div class="panel-top">
-              <h2 id="tab-title">Tab</h2>
+              <h2 id="tab-title">Song tab</h2>
               <div class="tab-actions">
                 <button type="button" id="clear-tab" class="icon-button" aria-label="Close imported tab" title="Close imported tab" hidden><span class="icon" aria-hidden="true">close</span></button>
                 <button type="button" id="import-tab" class="icon-button" aria-label="Open tab file" title="Open tab file"><span class="icon" aria-hidden="true">folder_open</span></button>
                 <input id="tab-file" type="file" accept=".txt,.tab,.gp,.gp3,.gp4,.gp5,.gpx,.gp7,.gp8,.musicxml,.mxl,.xml" hidden>
-                <a id="tab-link" class="icon-button" target="_blank" rel="noopener noreferrer" aria-label="Open published tab" title="Open published tab"><span class="icon" aria-hidden="true">arrow_outward</span></a>
               </div>
             </div>
             <div class="practice-tools">
-              <div class="practice-heading" id="phrase-heading">
-                <h3 id="phrase-title">Scale exercise</h3>
-                <button type="button" id="play-tab" class="icon-button" aria-label="Play tab" title="Play tab"><span class="icon" aria-hidden="true">play_arrow</span></button>
+              <div class="practice-heading" id="phrase-heading" hidden>
+                <h3>Melody arrangement</h3>
+                <button type="button" id="play-tab" class="icon-button" aria-label="Play melody tab" title="Play melody tab"><span class="icon" aria-hidden="true">play_arrow</span></button>
               </div>
               <label class="control" id="score-track-control" hidden><span class="visually-hidden">Tab track</span><select id="score-track"></select></label>
             </div>
             <div>
               <div class="practice-content">
-                <pre id="tab" class="tab" tabindex="0" aria-label="Guitar tablature"></pre>
+                <pre id="tab" class="tab" tabindex="0" aria-label="Guitar tablature" hidden></pre>
                 <div id="score" class="score" aria-label="Guitar tablature" hidden></div>
               </div>
+              <a id="tab-link" class="song-tab-link" target="_blank" rel="noopener noreferrer" hidden>
+                <span><strong id="tab-link-label"></strong><small id="tab-link-source"></small></span>
+                <span class="icon" aria-hidden="true">arrow_outward</span>
+              </a>
+              <button id="import-tab-inline" class="tab-import-option" type="button" title="Open a Guitar Pro, MusicXML, or text tab">
+                <span class="icon" aria-hidden="true">folder_open</span> Import a tab file
+              </button>
               <p id="tab-status" class="card-footnote" role="status" hidden></p>
             </div>
           </section>

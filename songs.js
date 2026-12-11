@@ -58,7 +58,7 @@ export const SONGS = [
     tabSources: [
       { label: 'Songsterr', url: `${songsterr}peach-pit-being-so-normal-tab-s651331`, note: 'Electric lead guitar tab' },
       { label: 'GuiStudy', url: 'https://guistudy.com/tabs/oOEu5pTn', note: 'Capo 2 guitar arrangement' },
-      { label: 'YouTube · WiredSnoopy', url: 'https://www.youtube.com/watch?v=U1TIoF3r0Hs', note: 'Lead guitar tutorial' },
+      { label: 'YouTube · WiredSnoopy', url: 'https://www.youtube.com/watch?v=U1TIoF3r0Hs', note: 'Lead guitar tutorial', tutorial: true },
     ],
     chordSources: [
       { label: 'GTR Institute', url: 'https://gtr.institute/songs/peach-pit/being-so-normal', sections: { Verse: ['F♯m', 'C♯7', 'D', 'A', 'F♯m', 'D', 'A', 'C♯7'], Chorus: ['D', 'A', 'C♯7'] } },

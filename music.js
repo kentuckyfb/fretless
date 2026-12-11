@@ -134,14 +134,3 @@ export function placeMelody(melody, tuning, preferredFret = 2) {
     return positions.sort((a,b) => Math.abs(a.fret - preferredFret) - Math.abs(b.fret - preferredFret))[0] ?? null;
   });
 }
-
-export function practiceMelody(root, type, tuning, start, end) {
-  const strings = TUNINGS[tuning].midi;
-  const available = strings.flatMap((open, string) => Array.from({ length: end - start + 1 }, (_, i) => ({ string, fret: start + i, midi: open + start + i })));
-  const { intervals } = SCALES[type];
-  const degrees = [0, 1, 2, 1, 0, 2, 3, 2, 1, 0];
-  const roots = [...new Set(available.filter(note => pc(note.midi) === root).map(note => note.midi))];
-  const phrases = roots.map(base => degrees.map(degree => available.filter(note => note.midi === base + intervals[degree])));
-  const phrase = phrases.find(notes => notes.every(options => options.length));
-  return phrase?.map(options => options.sort((a,b) => Math.abs(a.fret - (start + 2)) - Math.abs(b.fret - (start + 2)))[0]) ?? [];
-}

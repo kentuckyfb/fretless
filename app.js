@@ -1,6 +1,6 @@
 import {
   NOTES, SCALES, TUNINGS, pc, rootName, scaleNotes, tuningNotes, chordShape,
-  chordTones, diatonicChords, placeMelody, practiceMelody, detectedChord,
+  chordTones, diatonicChords, placeMelody, detectedChord,
 } from './music.js';
 import { SONGS } from './songs.js';
 import { normalizeSearch, rankRecordings } from './search.js';
@@ -60,7 +60,7 @@ let master;
 let playback = 0;
 let timers = [];
 let voices = new Set();
-let currentPhrase = [];
+let melodyTab = [];
 let importedTab = null;
 let tabMessage = '';
 let tabRevision = 0;
@@ -543,39 +543,36 @@ function tabText(notes) {
 
 function renderTab() {
   const song = state.song;
-  const [start, end] = ranges[state.range];
   const sources = publishedSources('tab');
   const source = sources[state.tabProvider];
+  const showMelody = Boolean(!importedTab && song.melody);
+  melodyTab = showMelody ? placeMelody(song.melody, state.tuning) : [];
   renderProvider('tab', sources, state.tabProvider);
   updateLink('tab', source);
-  $('tab-title').textContent = importedTab || song.melody ? 'Full tab' : 'Tab';
+  if (source?.url) {
+    const action = source.search ? 'Find song tabs' : source.tutorial ? 'Open guitar tutorial' : 'Open song tab';
+    $('tab-link-label').textContent = action;
+    $('tab-link-source').textContent = [source.label, source.note].filter(Boolean).join(' · ');
+    const label = `${action} for ${song.title} · ${source.label}`;
+    $('tab-link').title = label;
+    $('tab-link').setAttribute('aria-label', label);
+  }
   $('tab-panel').classList.toggle('full-score', Boolean(importedTab?.score));
   $('clear-tab').hidden = !importedTab;
-  $('phrase-heading').hidden = Boolean(importedTab);
+  $('import-tab').hidden = !importedTab && !showMelody;
+  $('import-tab-inline').hidden = Boolean(importedTab || showMelody);
+  $('phrase-heading').hidden = !showMelody;
+  $('phrase-heading').parentElement.hidden = !showMelody && (importedTab?.tracks?.length ?? 0) < 2;
   $('score-track-control').hidden = (importedTab?.tracks?.length ?? 0) < 2;
   $('score').hidden = !importedTab?.score;
-  $('tab').hidden = Boolean(importedTab?.score);
+  const textTab = $('tab');
+  textTab.hidden = !showMelody && !importedTab?.text;
+  textTab.textContent = importedTab?.text ?? (showMelody ? tabText(melodyTab) : '');
+  $('play-tab').disabled = !showMelody;
   const status = $('tab-status');
-  if (!tabMessage && !importedTab && source?.note && source.url) {
-    const link = make('a', 'published-tab-note', `${source.label} · ${source.note}`);
-    link.href = source.url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    status.replaceChildren(link);
-  } else {
-    status.textContent = tabMessage || importedTab?.name || '';
-  }
+  status.textContent = tabMessage || importedTab?.name || '';
   status.hidden = !status.textContent;
   renderSources();
-  if (importedTab) {
-    $('tab').textContent = importedTab.text ?? '';
-    return;
-  }
-  $('phrase-title').textContent = song.melody ? 'Melody arrangement' : 'Scale exercise';
-  currentPhrase = song.melody ? placeMelody(song.melody, state.tuning)
-    : state.root == null ? [] : practiceMelody(state.root, state.scale, state.tuning, start, end);
-  $('tab').textContent = currentPhrase.length ? tabText(currentPhrase) : state.root == null ? 'Choose a root to generate a practice phrase.' : 'Choose a wider fret range to generate a practice phrase.';
-  $('play-tab').disabled = !currentPhrase.length;
 }
 
 function clearTab() {
@@ -1009,7 +1006,6 @@ $('range').addEventListener('change', () => {
   state.range = Number($('range').value);
   $('fret-scroll').scrollLeft = 0;
   renderBoard();
-  renderTab();
   saveWorkspace();
 });
 labels.addEventListener('change', event => {
@@ -1030,8 +1026,9 @@ $('play-scale').addEventListener('click', () => {
   const melody = [...SCALES[state.scale].intervals, 12].map(interval => start + interval);
   play(placeMelody(melody, state.tuning, ranges[state.range][0] + 2), 0.25, 0.38);
 });
-$('play-tab').addEventListener('click', () => play(currentPhrase, 0.33, 0.46));
+$('play-tab').addEventListener('click', () => play(melodyTab, 0.33, 0.46));
 $('import-tab').addEventListener('click', () => $('tab-file').click());
+$('import-tab-inline').addEventListener('click', () => $('tab-file').click());
 $('tab-file').addEventListener('change', () => {
   const file = $('tab-file').files[0];
   $('tab-file').value = '';
@@ -1040,7 +1037,7 @@ $('tab-file').addEventListener('change', () => {
 $('clear-tab').addEventListener('click', () => {
   clearTab();
   renderTab();
-  $('import-tab').focus();
+  ($('import-tab-inline').hidden ? $('import-tab') : $('import-tab-inline')).focus();
 });
 $('score-track').addEventListener('change', () => {
   if (importedTab?.api) importedTab.api.renderScore(importedTab.score, [Number($('score-track').value)]);

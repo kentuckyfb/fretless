@@ -6,7 +6,7 @@ An electric guitar practice app. Find a song, see which notes fit on the fretboa
 
 ## Getting started
 
-1. **Play** — Search for a song or choose a key yourself. Explore the fretboard, play chord shapes, open a YouTube video, or import a tab.
+1. **Play** — Search for a song or choose a key yourself. Explore the fretboard, play chord shapes, and open a YouTube video. Use **Song tab** to open the published arrangement or import a tab file.
 2. **Tuner** — Connect your guitar input, choose a tuning, and pluck one string at a time.
 3. **Record** — Choose your input under **Settings → Audio and recording**, then press the red record button in **Play**. Takes are saved in your browser and can be downloaded.
 
