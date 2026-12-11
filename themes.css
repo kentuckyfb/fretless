@@ -84,7 +84,7 @@
 :root:is([data-theme='pixel'], [data-theme='silver'], [data-theme='minimal']) {
   -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 25%, transparent);
 
-  .workspace, .workspace-header, .workbench, .hardware-strip, .tempo-pod,
+  .workspace, .workspace-header, .workbench, .tempo-pod,
   .recorder-panel, .tuner, .tuner-options, .settings-group, .settings-disclosure,
   .practice-panel, .video-panel {
     border-color: var(--theme-edge);
@@ -99,7 +99,7 @@
   .brand-mark { background: var(--board); border-color: var(--theme-edge); box-shadow: var(--bevel); }
 
   .track-row, .workbench-toolbar, .fret-scroll, .fret-bottom, .settings-group > h3,
-  .practice-panel .panel-top, .video-panel .panel-top, .transport-line, .backing-track .audio-seek {
+  .practice-panel .panel-top, .video-panel .panel-top, .backing-track .audio-seek {
     border-color: var(--line);
     border-radius: var(--screen-radius);
     background: var(--screen-face);
@@ -153,6 +153,7 @@
   }
 
   .audio-seek { --track-fill: linear-gradient(to right, var(--accent) var(--position, 0%), var(--line) var(--position, 0%)); }
+  .recording-lane { border-color: var(--line); }
   #input-level::-webkit-meter-bar { background: var(--line); }
   #input-level::-webkit-meter-optimum-value {
     background: repeating-linear-gradient(90deg, var(--accent) 0 3px, var(--accent-wash) 3px 4px);
@@ -198,14 +199,6 @@
     box-shadow: none;
   }
   .fret-bottom { margin-top: 0; }
-  .hardware-strip {
-    padding: 0 0 6px;
-    gap: 12px;
-    border-width: 0 0 1px;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-  }
   .tempo-pod {
     padding: 3px 5px;
     border-radius: 30px 26px 23px 22px / 23px 27px 20px 17px;
@@ -239,7 +232,6 @@
   .workspace { width: min(1280px, calc(100% - 2 * var(--gutter))); }
   .workspace-header { border-radius: 24px 14px 24px 14px; }
   .workbench { background: var(--chassis); }
-  .hardware-strip { background: var(--header-metal); }
   .tempo-pod { border-radius: 22px; }
   .brand strong { text-shadow: 0 1px #eff5f5bb; }
 
@@ -260,7 +252,6 @@
   .brand strong { font-style: normal; }
   .workbench { padding: 0; border: 0; background: transparent; }
   .tempo-pod { padding: 4px; }
-  .hardware-strip { padding: 0; border: 0; background: transparent; }
   .track-info h1, .settings-group > h3, .practice-panel .panel-top, .video-panel .panel-top { color: var(--ink); }
   .settings-group > h3, .practice-panel .panel-top, .video-panel .panel-top {
     padding-inline: 0;

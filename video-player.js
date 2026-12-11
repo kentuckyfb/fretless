@@ -21,7 +21,7 @@ function loadPlayer() {
   return playerApi;
 }
 
-export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn) {
+export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, onPracticeStop) {
   const toggle = document.getElementById('video-toggle');
   const panel = document.getElementById('video-panel');
   const frame = document.getElementById('video-frame');
@@ -116,6 +116,11 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn) {
     }
   }
 
+  function stopPractice() {
+    onPracticeStop?.();
+    rewind();
+  }
+
   function readRange(save = true) {
     const nextStart = videoTimestamp(startField.value) ?? 0;
     const nextEnd = videoTimestamp(endField.value);
@@ -145,7 +150,7 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn) {
 
   function runRange() {
     if (!ready) return;
-    if (active) return rewind();
+    if (active) return stopPractice();
     if (!readRange()) return;
     const state = activePlayer.getPlayerState();
     // Keep a paused frame visible during the count-in when the clip is already loaded.
@@ -172,7 +177,7 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn) {
   function watchRange(player) {
     clearInterval(boundaryTimer);
     boundaryTimer = setInterval(() => {
-      if (end !== null && player.getCurrentTime() >= end) rewind();
+      if (end !== null && player.getCurrentTime() >= end) stopPractice();
     }, 60);
   }
 
@@ -267,7 +272,10 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn) {
             watchRange(event.target);
           } else {
             clearInterval(boundaryTimer);
-            if (event.data === 0) rewind();
+            if (event.data === 0) {
+              if (active) stopPractice();
+              else rewind();
+            }
             if (event.data === 2) {
               if (seekAfterPause) {
                 seekAfterPause = false;

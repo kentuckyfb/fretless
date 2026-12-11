@@ -117,7 +117,7 @@ body {
 }
 .workbench {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template: 'track tempo' 'board board' 'fret fret' / minmax(0, 1fr) auto;
   gap: 4px;
   padding: 9px 12px 5px;
   border: 1px solid #879495;
@@ -126,6 +126,7 @@ body {
   box-shadow: inset 0 1px #fff9, inset 0 -3px #1720269c, 0 4px 8px #080f12ad;
 }
 .track-row {
+  grid-area: track;
   min-height: 60px;
   padding: 7px 12px;
   border: 1px solid #778b81;
@@ -136,19 +137,8 @@ body {
 .track-art { border-radius: 8px 3px 8px 3px; overflow: hidden; }
 .track-info h1 { color: #ddffc9; text-shadow: 0 0 10px #83d68638; }
 .track-meta { color: #bbd4c7; }
-.hardware-strip {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 6px;
-  min-width: 0;
-  padding: 4px;
-  border: 1px solid var(--panel-edge);
-  border-radius: 32px 18px 33px 29px / 27px 17px 24px 24px;
-  background: var(--brush), linear-gradient(158deg, #869395, #374348 32%, #202b2e 75%, #647175);
-  box-shadow: var(--bevel), 0 3px 5px #0b1315;
-}
 .tempo-pod {
+  grid-area: tempo;
   display: grid;
   align-items: center;
   padding: 4px 9px 4px 6px;
@@ -166,6 +156,7 @@ body {
   letter-spacing: .12em;
 }
 .workbench-toolbar {
+  grid-area: board;
   margin: 0;
   padding-block: 2px;
   border-color: var(--screen-edge);
@@ -181,7 +172,7 @@ body {
 .workbench-tools > .icon-button:hover,
 .video-form > .icon-button:hover,
 .workbench-tools > .icon-button[aria-expanded='true'] { background: #284739; color: var(--accent); }
-.fret-panel { min-width: 0; grid-column: 1 / -1; }
+.fret-panel { min-width: 0; grid-area: fret; }
 .fret-scroll {
   border: 1px solid #788b85;
   border-radius: 6px 6px 35px 7px / 6px 6px 22px 7px;
@@ -333,19 +324,18 @@ body {
   border-radius: 16px 14px 31px 12px / 15px 13px 22px 12px;
   background: linear-gradient(175deg, #37444a, #243135 82%);
 }
-.recorder-toolbar { min-height: 44px; column-gap: 9px; }
+.recorder-toolbar { min-height: 36px; }
 .recorder-actions, .transport-buttons { gap: 4px; }
 .transport-buttons .record-button { border-color: #a07d7a; }
 .recorder-panel .record-button[data-recording] { background: #452b2b; border-color: #a9615e; box-shadow: var(--recess); }
 .record-feedback { border-radius: var(--screen-radius); background: var(--board); }
-.transport-line, .backing-track .audio-seek {
+.backing-track .audio-seek {
   border: 1px solid #555b60;
   border-radius: 8px;
   background: var(--board);
   box-shadow: var(--recess);
 }
-.transport-line { min-height: 24px; padding: 0 5px; }
-#record-time, #backing-time { color: var(--accent); }
+#record-time, #backing-time { color: var(--tempo-color, #ffcb86); }
 #input-level::-webkit-meter-bar { background: #344039; border: 0; }
 #input-level::-webkit-meter-optimum-value { background: repeating-linear-gradient(90deg, #a5f67f 0 3px, #486747 3px 4px); }
 .audio-seek { --track-fill: linear-gradient(to right, var(--accent) var(--position, 0%), #46564e var(--position, 0%)); }
@@ -492,14 +482,18 @@ body {
 }
 
 @media (min-width: 741px) {
-  .workbench { grid-template-columns: minmax(0, 1fr) auto; }
   .workbench-toolbar {
-    grid-template: 'title scale tools' auto / auto auto auto;
+    grid-template: 'title scale tools' auto / auto minmax(0, 1fr) auto;
     gap: 7px;
     padding-inline: 10px 8px;
     border-radius: 8px 12px 6px 8px;
   }
   #scale { width: 132px; }
+}
+
+@media (min-width: 890px) {
+  .workbench { grid-template: 'track board tempo' 'fret fret fret' / minmax(0, 1fr) auto auto; }
+  .workbench-toolbar { grid-template-columns: auto auto auto; }
 }
 
 @media (max-width: 720px) {
@@ -519,16 +513,7 @@ body {
   .tuner-display { width: min(100%, 290px); }
   .tuner-options { margin: 0; padding: 11px 12px 14px; border-radius: 24px 24px 29px 29px; }
   .tuner-strings button { min-height: 42px; }
-  .hardware-strip { grid-template-columns: minmax(0, 1fr); gap: 5px; border-radius: var(--panel-radius); }
   .tempo-pod { padding: 3px 4px; border-radius: 19px 12px 19px 12px; }
-  .metronome {
-    display: grid;
-    grid-template-columns: minmax(16px, 1fr) auto auto auto minmax(43px, 1fr);
-    padding: 2px 4px 2px 10px;
-  }
-  .tempo-display { grid-auto-flow: column; align-items: center; gap: 4px; }
-  .metronome .icon-button { width: 38px; height: 38px; flex-basis: 38px; }
-  .metronome #metronome-toggle { justify-self: end; }
   .settings-group { --settings-row-height: 43px; }
 }
 
@@ -546,10 +531,17 @@ body {
 }
 
 @container recorder (max-width: 460px) {
-  .recorder-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
-  .recorder-toolbar h2 { grid-column: 1; }
-  .recorder-actions { grid-area: 1 / 2; border-inline-start: 0; }
-  .record-controls { grid-column: 1 / -1; }
+  .recorder-toolbar { grid-template: 'title title time' 'transport . actions' / auto minmax(0, 1fr) auto; }
+  #record-time { justify-self: end; }
+  .recorder-panel .icon-button { --icon-size: 35px; }
+}
+
+@media (max-width: 460px) {
+  .workbench { grid-template: 'track' 'tempo' 'board' 'fret' / minmax(0, 1fr); }
+  .tempo-pod { justify-self: stretch; padding: 2px; }
+  .metronome { display: grid; grid-template-columns: minmax(16px, 1fr) 36px 62px 36px minmax(39px, 1fr); }
+  .metronome .icon-button { width: 34px; height: 34px; }
+  .metronome #metronome-toggle { justify-self: end; width: 36px; height: 36px; }
 }
 
 @media (min-width: 420px) and (max-width: 740px) {

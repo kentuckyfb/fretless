@@ -450,8 +450,6 @@ function renderTrack() {
     ? `${estimated ? 'Est. ' : ''}${keyName(key.root, key.mode)}`
     : `${rootName(state.root, state.scale) ?? ''} ${SCALES[state.scale].name.toLowerCase()}`;
   $('track-key').hidden = state.root == null;
-  $('track-bpm').textContent = key.bpm ? `${key.bpm} BPM` : '';
-  $('track-bpm').hidden = !key.bpm;
   updateMetronomeTempo(key.bpm);
   renderProvider('key', song.keySources ?? [], state.keyProvider);
   $('key-status').textContent = state.keyStatus;
@@ -947,7 +945,7 @@ for (const [index, tab] of workspaceTabs.entries()) {
 document.addEventListener('pointerdown', event => {
   if (!$('search-area').contains(event.target)) closeSearch();
 });
-setupAudioRecorder(showLiveNotes);
+const recorder = setupAudioRecorder(showLiveNotes);
 $('sources-popover').open = savedWorkspace.sourcesOpen === true;
 $('sources-popover').addEventListener('toggle', saveWorkspace);
 labels.value = state.labelMode;
@@ -1077,7 +1075,7 @@ $('audio-file').addEventListener('change', async () => {
   render();
 });
 
-const videoPlayer = setupVideoPlayer(readApi, renderSources, () => showWorkspaceTab($('tab-play')), videoCountIn);
+const videoPlayer = setupVideoPlayer(readApi, renderSources, () => showWorkspaceTab($('tab-play')), videoCountIn, recorder?.onVideoRewind);
 const updateMetronomeTempo = setupMetronome();
 showWorkspaceTab(workspaceTabs.find(tab => tab.id === currentView) ?? $('tab-play'), false);
 loadSong(Array.from(recentSongs.values()).at(-1)?.song ?? SONGS[0], { keepView: true });

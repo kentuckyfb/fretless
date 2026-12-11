@@ -47,6 +47,14 @@ export function setupAudioRecorder(onLiveNotes) {
   const inputChannel = element('input-channel');
   const disconnect = element('disconnect-input');
   const record = element('record-toggle');
+  const takeInput = element('take-input');
+  const takeInputName = element('take-input-name');
+  const rewindSetting = element('take-on-rewind');
+  const timeline = element('take-timeline');
+  const clipName = element('take-clip-name');
+  const ruler = Array.from(element('take-ruler').children);
+  const canvas = element('take-waveform');
+  const waveform = canvas.getContext('2d');
   const liveToggle = element('live-guitar');
   const playView = element('play-view');
   const level = element('input-level');
@@ -87,6 +95,9 @@ export function setupAudioRecorder(onLiveNotes) {
   let connecting = false;
   let recorder;
   let startedAt = 0;
+  let stoppedAt;
+  let capturePeaks = [];
+  let peakInterval = 0.03;
   let stopMeter;
   let takeUrl;
   const takes = new Map();
@@ -99,6 +110,7 @@ export function setupAudioRecorder(onLiveNotes) {
   let preferredInput = typeof savedAudio.input === 'string' ? savedAudio.input : '';
   const preferredChannels = new Map(Object.entries(savedAudio.channels ?? {}));
   let preferredMonitoring = savedAudio.monitoring === true;
+  rewindSetting.value = savedAudio.onVideoRewind === 'continue' ? 'continue' : 'save';
   let lastPitch = 0;
   const recentPitches = [];
   let folder;
@@ -135,6 +147,7 @@ export function setupAudioRecorder(onLiveNotes) {
     writePreference('audio', {
       preset: preset.value, shift: shift.value, string: selectedString,
       input: preferredInput, monitoring: preferredMonitoring, channels: Object.fromEntries(preferredChannels),
+      onVideoRewind: rewindSetting.value,
     });
   }
 
@@ -143,7 +156,71 @@ export function setupAudioRecorder(onLiveNotes) {
     return Math.floor(elapsed / 60) + ':' + String(elapsed % 60).padStart(2, '0');
   }
 
-  function bindTransport(audio, button, seek, counter, name, available, fallbackDuration = () => 0) {
+  function drawTimeline() {
+    const capturing = Boolean(recorder || finalizing);
+    const elapsed = capturing ? ((stoppedAt ?? performance.now()) - startedAt) / 1000 : 0;
+    const duration = capturing ? elapsed : Number(takeSeek.max) || currentTake?.duration || 0;
+    const span = capturing ? Math.max(10, Math.ceil(elapsed / 10) * 10) : duration || 10;
+    const rulerTime = seconds => span < 10 ? '0:' + seconds.toFixed(1).padStart(4, '0') : clock(seconds);
+    ruler[1].textContent = rulerTime(span / 2);
+    ruler[2].textContent = rulerTime(span);
+    timeline.style.setProperty('--clip-span', `${Math.min(100, duration / span * 100)}%`);
+    if (!waveform || !canvas.clientWidth || !canvas.clientHeight) return;
+
+    const scale = window.devicePixelRatio || 1;
+    const width = Math.round(canvas.clientWidth * scale);
+    const height = Math.round(canvas.clientHeight * scale);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    waveform.clearRect(0, 0, width, height);
+    const peaks = capturing ? capturePeaks : currentTake?.peaks;
+    if (!peaks?.length) return;
+    const bins = capturing ? Math.ceil(elapsed / peakInterval) : peaks.length;
+    const bars = Math.max(1, Math.floor(width / (3 * scale)));
+    waveform.fillStyle = getComputedStyle(canvas).color;
+    for (let i = 0; i < bars; i++) {
+      const first = Math.floor(i * bins / bars);
+      const last = Math.max(first + 1, Math.floor((i + 1) * bins / bars));
+      let peak = 0;
+      for (let j = first; j < last; j++) peak = Math.max(peak, peaks[j] ?? 0);
+      const bar = Math.max(1, peak * height * 0.84);
+      waveform.fillRect(i * width / bars, (height - bar) / 2, Math.max(1, scale), bar);
+    }
+  }
+
+  function appendCapturePeak(seconds, peak) {
+    let bin = Math.floor(seconds / peakInterval);
+    // Merge adjacent peaks so a long take keeps a bounded waveform preview.
+    while (bin >= 512) {
+      capturePeaks = Array.from({ length: Math.ceil(capturePeaks.length / 2) }, (_, index) =>
+        Math.max(capturePeaks[index * 2] ?? 0, capturePeaks[index * 2 + 1] ?? 0));
+      peakInterval *= 2;
+      bin = Math.floor(seconds / peakInterval);
+    }
+    capturePeaks[bin] = Math.max(capturePeaks[bin] ?? 0, peak);
+  }
+
+  async function readWaveform(item) {
+    // Playback remains available if the browser cannot decode a waveform preview.
+    if (!window.OfflineAudioContext || item.blob.size > 64 * 1024 * 1024) return;
+    try {
+      const context = new OfflineAudioContext(1, 1, 8000);
+      const decoded = await context.decodeAudioData(await item.blob.arrayBuffer());
+      const peaks = new Array(Math.min(512, decoded.length)).fill(0);
+      for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
+        const samples = decoded.getChannelData(channel);
+        for (let i = 0; i < peaks.length; i++) {
+          const start = Math.floor(i * samples.length / peaks.length);
+          const end = Math.floor((i + 1) * samples.length / peaks.length);
+          for (let j = start; j < end; j++) peaks[i] = Math.max(peaks[i], Math.abs(samples[j]));
+        }
+      }
+      item.peaks = peaks.map(peak => Math.sqrt(peak));
+      if (currentTake === item) drawTimeline();
+    } catch { /* Some playable formats cannot be decoded by Web Audio. */ }
+  }
+
+  function bindTransport(audio, button, seek, counter, name, available, fallbackDuration = () => 0, onTimeline) {
     function sync() {
       const ready = available();
       const playing = ready && !audio.paused && !audio.ended;
@@ -159,8 +236,10 @@ export function setupAudioRecorder(onLiveNotes) {
       seek.max = duration;
       seek.value = Math.min(duration, audio.currentTime);
       const progress = duration > 0 ? Number(seek.value) / duration * 100 : 0;
+      seek.setAttribute('aria-valuetext', clock(Number(seek.value)) + ' of ' + clock(duration));
       seek.style.setProperty('--position', progress + '%');
       if (ready) counter.textContent = clock(audio.currentTime);
+      onTimeline?.(duration);
     }
     for (const event of ['loadedmetadata', 'durationchange', 'progress', 'timeupdate', 'play', 'pause', 'ended', 'emptied']) {
       audio.addEventListener(event, sync);
@@ -181,8 +260,15 @@ export function setupAudioRecorder(onLiveNotes) {
     return sync;
   }
 
+  let lastTakeDuration;
   const syncTake = bindTransport(playback, element('take-play'), takeSeek, time, 'take',
-    () => Boolean(currentTake && !recorder && !finalizing), () => currentTake?.duration ?? 0);
+    () => Boolean(currentTake && !recorder && !finalizing), () => currentTake?.duration ?? 0, duration => {
+      if (duration !== lastTakeDuration) drawTimeline();
+      lastTakeDuration = duration;
+    });
+  new ResizeObserver(drawTimeline).observe(canvas);
+  new MutationObserver(drawTimeline).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  rewindSetting.addEventListener('change', saveAudioPreferences);
   const syncBacking = bindTransport(backingPlayback, element('backing-play'), element('backing-seek'),
     element('backing-time'), 'backing track', () => !backingTrack.hidden);
 
@@ -203,7 +289,9 @@ export function setupAudioRecorder(onLiveNotes) {
     clearBacking();
     backingUrl = URL.createObjectURL(file);
     backingPlayback.src = backingUrl;
-    backingPlayback.title = file.name;
+    const label = element('backing-name');
+    label.textContent = file.name;
+    label.title = file.name;
     backingTrack.hidden = false;
     syncBacking();
     openBacking.value = '';
@@ -213,10 +301,11 @@ export function setupAudioRecorder(onLiveNotes) {
     openBacking.focus({ preventScroll: true });
   });
 
-  recordingInputSettings.addEventListener('click', () => {
+  function openInputSettings() {
     element('tab-settings').click();
     (stream ? input : connect).focus({ preventScroll: true });
-  });
+  }
+  recordingInputSettings.addEventListener('click', openInputSettings);
 
   function showSaveStatus(message, inputIssue = false) {
     saveStatus.textContent = message;
@@ -384,13 +473,26 @@ export function setupAudioRecorder(onLiveNotes) {
     record.setAttribute('aria-label', record.title);
     record.toggleAttribute('data-recording', recording);
     element('tab-play').toggleAttribute('data-recording', recording);
-    if (!recorder) time.textContent = '0:00';
+    const deviceName = stream?.getAudioTracks()[0]?.label || (stream ? 'Audio input' : 'Connect input');
+    const channel = routeChannel && inputChannel.value !== 'all' ? inputChannel.selectedOptions[0]?.text : '';
+    takeInputName.textContent = deviceName;
+    takeInputName.title = channel ? `${deviceName} · ${channel}` : deviceName;
+    takeInput.title = stream ? `Audio settings · ${takeInputName.title}` : 'Connect audio input';
+    takeInput.setAttribute('aria-label', takeInput.title);
+    takeInput.toggleAttribute('data-connected', Boolean(stream));
+    takeInput.disabled = connecting;
+    timeline.dataset.state = recording ? 'recording' : recorder || finalizing ? 'saving' : currentTake ? 'take' : 'empty';
+    clipName.textContent = recording ? 'Recording…' : recorder || finalizing ? 'Saving…' : currentTake ? takeLabel(currentTake) : '';
+    clipName.title = clipName.textContent;
+    if (!recorder && !finalizing) time.textContent = '0:00';
     take.hidden = !currentTake || Boolean(recorder) || finalizing;
     save.hidden = take.hidden;
     removeTake.hidden = take.hidden;
     takeSeek.hidden = take.hidden;
-    level.hidden = !take.hidden;
+    take.hidden = take.hidden || takes.size < 2;
+    openTake.disabled = busy;
     syncTake();
+    drawTimeline();
     status.textContent = message;
     status.hidden = !message;
     tunerInputStatus.textContent = message;
@@ -403,6 +505,7 @@ export function setupAudioRecorder(onLiveNotes) {
     connect.disabled = true;
     tunerConnect.disabled = true;
     record.disabled = true;
+    takeInput.disabled = true;
     liveToggle.disabled = true;
     return;
   }
@@ -486,6 +589,7 @@ export function setupAudioRecorder(onLiveNotes) {
     const tunerSamples = samples.subarray(samples.length - tunerSize);
     let meterTick = 0;
     const timer = setInterval(() => {
+      let peak = 0;
       if (analyser) {
         analyser.getFloatTimeDomainData(samples);
         if (!tuner.hidden) readPitch(guitarPitch(tunerSamples, context.sampleRate));
@@ -493,13 +597,15 @@ export function setupAudioRecorder(onLiveNotes) {
         if (liveEnabled && !playView.hidden && !document.hidden) {
           if (++meterTick % 2 === 0) trackLive(detectNotes(samples));
         } else if (liveFrames.size) resetLive(liveEnabled ? 'Play your guitar' : '');
-        let peak = 0;
         for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
         level.value = Math.max(0, 1 + (20 * Math.log10(peak)) / 60);
       }
       if (recorder?.state === 'recording') {
-        const elapsed = clock((performance.now() - startedAt) / 1000);
+        const seconds = (performance.now() - startedAt) / 1000;
+        const elapsed = clock(seconds);
         if (time.textContent !== elapsed) time.textContent = elapsed;
+        if (analyser) appendCapturePeak(seconds, Math.sqrt(peak));
+        drawTimeline();
       }
     }, 30);
     stopMeter = () => {
@@ -512,7 +618,7 @@ export function setupAudioRecorder(onLiveNotes) {
   }
 
   function releaseInput() {
-    if (recorder?.state === 'recording') recorder.stop();
+    stopRecording();
     setMonitoring(false);
     monitor = undefined;
     stopMeter?.();
@@ -611,6 +717,7 @@ export function setupAudioRecorder(onLiveNotes) {
     }
     renderTakeChoices();
     render();
+    if (item && !item.peaks?.length) readWaveform(item);
   }
 
   function renderTakeChoices() {
@@ -637,7 +744,7 @@ export function setupAudioRecorder(onLiveNotes) {
       takes.delete(String(item.id));
       showTake(currentTake === item ? Array.from(takes.values()).at(-1) : currentTake);
       showSaveStatus('');
-      (currentTake ? takeSelect : record).focus({ preventScroll: true });
+      (take.hidden ? record : takeSelect).focus({ preventScroll: true });
     } catch {
       showSaveStatus('Could not remove this take.');
     } finally {
@@ -693,7 +800,10 @@ export function setupAudioRecorder(onLiveNotes) {
         render('Recording failed. Try reconnecting the input.');
       });
       active.addEventListener('stop', async () => {
-        const duration = (performance.now() - startedAt) / 1000;
+        stoppedAt ??= performance.now();
+        const duration = (stoppedAt - startedAt) / 1000;
+        if (capturePeaks.length) appendCapturePeak(duration, 0);
+        const peaks = Array.from(capturePeaks, peak => peak ?? 0);
         recorder = undefined;
         const blob = new Blob(chunks, { type: active.mimeType || chunks[0]?.type });
         if (failed || !blob.size) {
@@ -702,7 +812,7 @@ export function setupAudioRecorder(onLiveNotes) {
         }
         finalizing = true;
         render();
-        const item = { blob, duration, created: Date.now(), token: crypto.randomUUID().slice(0, 8) };
+        const item = { blob, duration, peaks, created: Date.now(), token: crypto.randomUUID().slice(0, 8) };
         try {
           item.id = await recordingStore('takes', 'readwrite', store => store.add(item));
         } catch {
@@ -719,13 +829,25 @@ export function setupAudioRecorder(onLiveNotes) {
       showSaveStatus('');
       recorder = active;
       startedAt = performance.now();
+      stoppedAt = undefined;
+      capturePeaks = [];
+      peakInterval = 0.03;
       render('');
+      if ([record, document.body].includes(document.activeElement)) playView.focus({ preventScroll: true });
     } catch {
       render('Could not start recording. Try reconnecting the input.');
     }
   }
 
+  function stopRecording() {
+    if (recorder?.state !== 'recording') return;
+    stoppedAt = performance.now();
+    recorder.stop();
+    render();
+  }
+
   connect.addEventListener('click', () => connectInput());
+  takeInput.addEventListener('click', () => stream ? openInputSettings() : connectInput());
   tunerConnect.addEventListener('click', () => connectInput());
   liveToggle.addEventListener('click', async () => {
     liveEnabled = !liveEnabled;
@@ -747,6 +869,7 @@ export function setupAudioRecorder(onLiveNotes) {
     preferredChannels.set(channelKey, inputChannel.value);
     saveAudioPreferences();
     showPitch();
+    render();
     if (liveEnabled) resetLive('Play your guitar');
   });
   disconnect.addEventListener('click', () => {
@@ -756,8 +879,7 @@ export function setupAudioRecorder(onLiveNotes) {
   });
   record.addEventListener('click', async () => {
     if (recorder?.state === 'recording') {
-      recorder.stop();
-      render();
+      stopRecording();
     } else if (!recorder && !connecting && !finalizing) {
       if (!stream) await connectInput();
       if (stream && !recorder) startRecording();
@@ -768,4 +890,9 @@ export function setupAudioRecorder(onLiveNotes) {
     releaseInput();
     render('');
   });
+  return {
+    onVideoRewind() {
+      if (rewindSetting.value === 'save') stopRecording();
+    },
+  };
 }
