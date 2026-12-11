@@ -22,6 +22,23 @@ export const TUNINGS = {
 };
 
 export const pc = midi => ((midi % 12) + 12) % 12;
+
+const chordIntervals = [
+  ['', [0, 4, 7]], ['m', [0, 3, 7]], ['5', [0, 7]], ['sus4', [0, 5, 7]], ['sus2', [0, 2, 7]],
+  ['dim', [0, 3, 6]], ['aug', [0, 4, 8]], ['7', [0, 4, 7, 10]], ['maj7', [0, 4, 7, 11]],
+  ['m7', [0, 3, 7, 10]], ['m7♭5', [0, 3, 6, 10]], ['dim7', [0, 3, 6, 9]], ['add9', [0, 2, 4, 7]],
+];
+
+export function detectedChord(notes) {
+  const pitches = new Set(notes.map(pc));
+  for (const root of pitches) {
+    const chord = chordIntervals.find(([, intervals]) =>
+      intervals.length === pitches.size && intervals.every(interval => pitches.has(pc(root + interval))));
+    if (chord) return NOTES[root] + chord[0];
+  }
+  return '';
+}
+
 export const tuningNotes = tuning => TUNINGS[tuning].midi.map((midi, i) => {
   const label = tuning === 'halfDown' ? ['E♭', 'B♭', 'G♭', 'D♭', 'A♭', 'E♭'][i] : NOTES[pc(midi)];
   return i === 0 ? label.toLowerCase() : label;

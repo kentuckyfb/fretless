@@ -400,6 +400,33 @@
 .fret-panel .dot:is(:hover, .sounding) { background: var(--ink); border-color: var(--ink); color: var(--board); }
 .fret-panel .dot:focus-visible { outline-offset: 1px; }
 
+.workbench-tools { gap: 4px; }
+.workbench-tools #live-guitar[aria-pressed='true'] {
+  color: var(--chord);
+  border-color: var(--chord);
+  background: var(--board);
+}
+.live-reading {
+  padding-inline: 4px;
+  color: var(--chord);
+  font: 700 .78rem/1.5 var(--mono);
+}
+.fret-panel .live-note {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  font: 700 .81rem/1 var(--mono);
+}
+.fret-panel .dot.live-pitch, .fret-panel .live-note {
+  color: #10191d;
+  background: var(--chord);
+  border-color: var(--chord);
+  box-shadow: 0 0 0 2px var(--board), 0 0 0 3px var(--chord);
+}
+
 /* The selector's outside curve also clips the three joined keys. */
 .workspace-header .workspace-tabs {
   display: grid;

@@ -10,6 +10,8 @@ An electric guitar practice app. Find a song, see which notes fit on the fretboa
 2. **Tuner** — Connect your guitar input, choose a tuning, and pluck one string at a time.
 3. **Record** — Choose your input under **Settings → Audio and recording**, then press the red record button in **Play**. Takes are saved in your browser and can be downloaded.
 
+In **Play**, use the waveform button to see the notes you’re playing and an estimated chord. Highlights show possible frets for those pitches. Recordings capture your selected input, so use headphones to keep speaker sound out of a microphone.
+
 ![Phosphor Green tuner showing the low E string in tune](docs/screenshots/tuner.png)
 
 ## Run locally

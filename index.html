@@ -55,6 +55,9 @@
             <label class="control"><span class="visually-hidden">Scale type</span><select id="scale"></select></label>
           </div>
           <div class="workbench-tools">
+            <button id="live-guitar" type="button" class="icon-button" aria-label="Live guitar notes" aria-pressed="false" title="Show live guitar notes">
+              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8v4m3-7v10m4-13v16m4-13v10m3-7v4"/></svg>
+            </button>
             <button id="video-toggle" type="button" class="icon-button" aria-label="Show video" aria-controls="video-panel" aria-expanded="false" title="Show video"><span class="video-icon" aria-hidden="true"></span></button>
           </div>
         </div>
@@ -68,6 +71,7 @@
             <span id="fret-empty" class="muted" hidden>Choose a root to show its scale.</span>
             <button id="play-scale" type="button" class="icon-button" aria-label="Play scale" title="Play scale"><span class="icon" aria-hidden="true">play_arrow</span></button>
             <span id="legend-chord" class="chord-indicator" hidden></span>
+            <output id="live-reading" class="live-reading" aria-label="Detected guitar notes" aria-live="off" hidden></output>
           </div>
         </div>
       </section>

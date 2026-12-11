@@ -492,7 +492,7 @@ body {
   .record-controls { grid-column: 1 / -1; }
 }
 
-@media (min-width: 370px) and (max-width: 740px) {
+@media (min-width: 420px) and (max-width: 740px) {
   .workbench-toolbar {
     grid-template: 'title scale tools' auto / auto minmax(0, 1fr) auto;
     gap: 4px 6px;

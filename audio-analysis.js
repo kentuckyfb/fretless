@@ -11,6 +11,8 @@ const bitOrder = Uint16Array.from({ length: SIZE }, (_, index) => {
   for (let mask = SIZE >> 1; mask; mask >>= 1, index >>= 1) reversed |= (index & 1) ? mask : 0;
   return reversed;
 });
+const cosine = Float64Array.from({ length: SIZE / 2 }, (_, i) => Math.cos(-2 * Math.PI * i / SIZE));
+const sine = Float64Array.from({ length: SIZE / 2 }, (_, i) => Math.sin(-2 * Math.PI * i / SIZE));
 
 function spectrum(buffer, start, real, imaginary, levels) {
   for (let i = 0; i < SIZE; i++) {
@@ -20,10 +22,10 @@ function spectrum(buffer, start, real, imaginary, levels) {
   }
   for (let width = 2; width <= SIZE; width *= 2) {
     const half = width / 2;
+    const step = SIZE / width;
     for (let i = 0; i < half; i++) {
-      const angle = -2 * Math.PI * i / width;
-      const cos = Math.cos(angle);
-      const sin = Math.sin(angle);
+      const cos = cosine[i * step];
+      const sin = sine[i * step];
       for (let left = i; left < SIZE; left += width) {
         const right = left + half;
         const r = real[right] * cos - imaginary[right] * sin;
@@ -36,6 +38,65 @@ function spectrum(buffer, start, real, imaginary, levels) {
     }
   }
   for (let i = 0; i < levels.length; i++) levels[i] = Math.hypot(real[i], imaginary[i]);
+}
+
+export function livePitchWindow(sampleRate) {
+  return SIZE * Math.min(4, 2 ** Math.max(0, Math.ceil(Math.log2(sampleRate / 48000))));
+}
+
+export function createGuitarNoteDetector(sampleRate) {
+  const frameSize = livePitchWindow(sampleRate);
+  const stride = frameSize / SIZE;
+  const binHz = sampleRate / frameSize;
+  const first = Math.max(2, Math.floor(58 / binHz));
+  const last = Math.floor(3600 / binHz);
+  const real = new Float64Array(SIZE);
+  const imaginary = new Float64Array(SIZE);
+  const levels = new Float64Array(last + 2);
+  const reduced = stride > 1 ? new Float32Array(SIZE) : null;
+  return samples => {
+    const start = samples.length - frameSize;
+    if (reduced) {
+      for (let i = 0; i < SIZE; i++) {
+        let sum = 0;
+        for (let j = 0; j < stride; j++) sum += samples[start + i * stride + j] ?? 0;
+        reduced[i] = sum / stride;
+      }
+    }
+    spectrum(reduced ?? samples, reduced ? 0 : start, real, imaginary, levels);
+    let strongest = 0;
+    let total = 0;
+    for (let i = first; i <= last; i++) {
+      strongest = Math.max(strongest, levels[i]);
+      total += levels[i];
+    }
+    const floor = total / (last - first + 1);
+    if (strongest < Math.max(1.8, floor * 6)) return [];
+    const peaks = [];
+    for (let i = first; i <= last; i++) {
+      const level = levels[i];
+      if (level < Math.max(0.65, strongest * 0.028, floor * 3.5) || level <= levels[i - 1] || level <= levels[i + 1]) continue;
+      const left = Math.log(levels[i - 1]), right = Math.log(levels[i + 1]);
+      const offset = (left - right) / (2 * (left - 2 * Math.log(level) + right));
+      const frequency = (i + (Number.isFinite(offset) ? offset : 0)) * binHz;
+      peaks.push({ frequency, level });
+    }
+    const notes = [];
+    for (const peak of peaks) {
+      const { frequency, level } = peak;
+      const pitch = 69 + 12 * Math.log2(frequency / 440);
+      const midi = Math.round(pitch);
+      if (midi < 35 || midi > 88 || Math.abs(pitch - midi) > 0.46 || level < strongest * 0.055) continue;
+      // A lower string's overtone needs extra evidence before it counts as a separate pitch.
+      const overtone = notes.some(lower => {
+        const multiple = Math.round(frequency / lower.frequency);
+        return multiple >= 2 && Math.abs(frequency - lower.frequency * multiple) < Math.max(binHz * 0.8, frequency * 0.011)
+          && level < lower.level * (multiple === 2 ? 0.92 : 0.83);
+      });
+      if (!overtone) notes.push({ midi, frequency, level });
+    }
+    return notes.sort((a, b) => b.level - a.level).slice(0, 6).map(note => note.midi).sort((a, b) => a - b);
+  };
 }
 
 function similarity(chroma, profile, root) {

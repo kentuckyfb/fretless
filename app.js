@@ -1,6 +1,6 @@
 import {
   NOTES, SCALES, TUNINGS, pc, rootName, scaleNotes, tuningNotes, chordShape,
-  chordTones, diatonicChords, placeMelody, practiceMelody,
+  chordTones, diatonicChords, placeMelody, practiceMelody, detectedChord,
 } from './music.js';
 import { SONGS } from './songs.js';
 import { normalizeSearch, rankRecordings } from './search.js';
@@ -64,6 +64,42 @@ let currentPhrase = [];
 let importedTab = null;
 let tabMessage = '';
 let tabRevision = 0;
+const fretPositions = new Map();
+let liveNotes = [];
+let liveMarkers = [];
+
+function paintLiveNotes() {
+  for (const { dot, marker } of liveMarkers) {
+    dot?.classList.remove('live-pitch');
+    marker?.remove();
+  }
+  liveMarkers = [];
+  for (const midi of liveNotes) {
+    for (const cell of fretPositions.get(midi) ?? []) {
+      const dot = cell.querySelector('.dot');
+      if (dot) {
+        dot.classList.add('live-pitch');
+        liveMarkers.push({ dot });
+      } else {
+        const marker = make('span', 'live-note', NOTES[pc(midi)]);
+        marker.setAttribute('aria-hidden', 'true');
+        cell.append(marker);
+        liveMarkers.push({ marker });
+      }
+    }
+  }
+}
+
+function showLiveNotes(notes, message = '') {
+  liveNotes = notes;
+  const chord = detectedChord(notes);
+  const names = notes.map(midi => NOTES[pc(midi)] + (Math.floor(midi / 12) - 1)).join(' · ');
+  const output = $('live-reading');
+  output.hidden = !message && !names;
+  output.textContent = chord ? `${chord} · ${names}` : names || message;
+  output.title = names ? 'Estimated pitches. The highlights show every matching fret in this range.' : '';
+  paintLiveNotes();
+}
 
 function saveWorkspace() {
   const { song, root, scale, manualKey, keyProvider, tabProvider, chordProvider, section, customBpm } = state;
@@ -389,6 +425,7 @@ function renderBoard() {
   const shape = state.selectedChord ? chordShape(state.selectedChord, state.tuning) : null;
   const chord = shape ? chordTones(state.selectedChord, shape, state.tuning) : [];
   const strings = tuningNotes(state.tuning);
+  fretPositions.clear();
   board.style.setProperty('--columns', frets.length);
   const header = make('div', 'fret-row');
   header.setAttribute('aria-hidden', 'true');
@@ -402,6 +439,8 @@ function renderBoard() {
       const marker = markers.has(fret) && (fret % 12 === 0 ? string === 1 || string === 3 : string === 2);
       const cell = make('div', `fret-cell${fret === 0 ? ' open' : ''}${fret % 2 ? ' alt' : ''}${marker ? ' inlay' : ''}`);
       const midi = open + fret;
+      if (!fretPositions.has(midi)) fretPositions.set(midi, []);
+      fretPositions.get(midi).push(cell);
       const pitch = pc(midi);
       const note = byPitch.get(pitch);
       const tone = chord.includes(pitch);
@@ -421,6 +460,7 @@ function renderBoard() {
     return row;
   });
   board.replaceChildren(header, ...rows);
+  paintLiveNotes();
   $('fret-scroll').scrollLeft = left;
   $('note-list').replaceChildren(...notes.map(({ name, pitch, degree }) => {
     const note = button('scale-note', name, () => play([{ midi: 60 + pitch }]));
@@ -866,7 +906,7 @@ for (const [index, tab] of workspaceTabs.entries()) {
 document.addEventListener('pointerdown', event => {
   if (!$('search-area').contains(event.target)) closeSearch();
 });
-setupAudioRecorder();
+setupAudioRecorder(showLiveNotes);
 $('sources-popover').open = savedWorkspace.sourcesOpen === true;
 $('sources-popover').addEventListener('toggle', saveWorkspace);
 labels.value = state.labelMode;

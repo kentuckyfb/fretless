@@ -1,4 +1,4 @@
-import { guitarPitch } from './audio-analysis.js';
+import { createGuitarNoteDetector, guitarPitch, livePitchWindow } from './audio-analysis.js';
 import { NOTES, TUNINGS, pc } from './music.js';
 import { readPreference, writePreference } from './preferences.js';
 
@@ -36,7 +36,7 @@ function recordingFolder(value) {
     value ? store.put(value, 'folder') : store.get('folder'));
 }
 
-export function setupAudioRecorder() {
+export function setupAudioRecorder(onLiveNotes) {
   const element = id => document.getElementById(id);
   const menu = element('board-settings');
   const connect = element('connect-input');
@@ -47,6 +47,8 @@ export function setupAudioRecorder() {
   const inputChannel = element('input-channel');
   const disconnect = element('disconnect-input');
   const record = element('record-toggle');
+  const liveToggle = element('live-guitar');
+  const playView = element('play-view');
   const level = element('input-level');
   const time = element('record-time');
   const take = element('recording-take');
@@ -101,6 +103,33 @@ export function setupAudioRecorder() {
   const recentPitches = [];
   let folder;
   let backingUrl;
+  let liveEnabled = false;
+  let displayedNotes = '';
+  const liveFrames = new Map();
+
+  function resetLive(message = '') {
+    liveFrames.clear();
+    displayedNotes = '';
+    onLiveNotes([], message);
+  }
+
+  function trackLive(notes) {
+    const heard = new Set(notes);
+    for (const [midi, frame] of liveFrames) {
+      if (heard.has(midi)) {
+        frame.hits++;
+        frame.misses = 0;
+      } else if (++frame.misses > 1 || frame.hits < 2) {
+        liveFrames.delete(midi);
+      }
+    }
+    for (const midi of heard) if (!liveFrames.has(midi)) liveFrames.set(midi, { hits: 1, misses: 0 });
+    const stable = Array.from(liveFrames).filter(([, frame]) => frame.hits >= 2).map(([midi]) => midi).sort((a, b) => a - b);
+    const signature = stable.join(',');
+    if (signature === displayedNotes) return;
+    displayedNotes = signature;
+    onLiveNotes(stable, 'Play your guitar');
+  }
 
   function saveAudioPreferences() {
     writePreference('audio', {
@@ -350,6 +379,7 @@ export function setupAudioRecorder() {
     inputChannel.disabled = busy;
     disconnect.disabled = busy;
     record.disabled = connecting || finalizing || Boolean(recorder && !recording);
+    liveToggle.disabled = connecting || !window.AudioContext;
     record.title = recording ? 'Stop recording' : finalizing ? 'Saving take' : 'Start recording';
     record.setAttribute('aria-label', record.title);
     record.toggleAttribute('data-recording', recording);
@@ -373,6 +403,7 @@ export function setupAudioRecorder() {
     connect.disabled = true;
     tunerConnect.disabled = true;
     record.disabled = true;
+    liveToggle.disabled = true;
     return;
   }
 
@@ -398,12 +429,16 @@ export function setupAudioRecorder() {
     let context;
     let analyser;
     let mono;
+    let detectNotes;
+    let tunerSize;
     recordingStream = next;
     try {
       context = new AudioContext({ latencyHint: 'interactive' });
       analyser = context.createAnalyser();
       // Keep enough samples for low guitar notes without waiting on an oversized window.
-      analyser.fftSize = Math.max(4096, 2 ** Math.ceil(Math.log2(context.sampleRate * 0.065)));
+      tunerSize = Math.max(4096, 2 ** Math.ceil(Math.log2(context.sampleRate * 0.065)));
+      analyser.fftSize = Math.max(tunerSize, livePitchWindow(context.sampleRate));
+      detectNotes = createGuitarNoteDetector(context.sampleRate);
       const source = context.createMediaStreamSource(next);
       source.connect(analyser);
       monitor = context.createGain();
@@ -448,11 +483,16 @@ export function setupAudioRecorder() {
       analyser = undefined;
     }
     const samples = new Float32Array(analyser?.fftSize ?? 0);
+    const tunerSamples = samples.subarray(samples.length - tunerSize);
+    let meterTick = 0;
     const timer = setInterval(() => {
       if (analyser) {
         analyser.getFloatTimeDomainData(samples);
-        if (!tuner.hidden) readPitch(guitarPitch(samples, context.sampleRate));
+        if (!tuner.hidden) readPitch(guitarPitch(tunerSamples, context.sampleRate));
         else if (recentPitches.length) showPitch();
+        if (liveEnabled && !playView.hidden && !document.hidden) {
+          if (++meterTick % 2 === 0) trackLive(detectNotes(samples));
+        } else if (liveFrames.size) resetLive(liveEnabled ? 'Play your guitar' : '');
         let peak = 0;
         for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
         level.value = Math.max(0, 1 + (20 * Math.log10(peak)) / 60);
@@ -468,6 +508,7 @@ export function setupAudioRecorder() {
       context?.close().catch(() => {});
       level.value = 0;
     };
+    return Boolean(analyser);
   }
 
   function releaseInput() {
@@ -480,6 +521,7 @@ export function setupAudioRecorder() {
     stream = undefined;
     recordingStream = undefined;
     routeChannel = undefined;
+    if (liveEnabled) resetLive('Connect a guitar input');
     showPitch();
   }
 
@@ -513,7 +555,8 @@ export function setupAudioRecorder() {
       const settings = track.getSettings();
       channelKey = settings.deviceId || activeInput || track.label;
       const channels = Number.isInteger(settings.channelCount) ? Math.min(settings.channelCount, 32) : 1;
-      startMeter(next, channels);
+      const meterReady = startMeter(next, channels);
+      if (liveEnabled) resetLive(meterReady ? 'Play your guitar' : 'Live notes unavailable');
       if (monitor) setMonitoring(preferredMonitoring);
       if (deviceId !== undefined) {
         preferredInput = deviceId;
@@ -637,7 +680,9 @@ export function setupAudioRecorder() {
   function startRecording() {
     try {
       const destination = folder;
-      const active = new MediaRecorder(recordingStream ?? stream);
+      // Only the selected input track feeds the recorder.
+      const capture = new MediaStream((recordingStream ?? stream).getAudioTracks());
+      const active = new MediaRecorder(capture);
       const chunks = [];
       let failed = false;
       active.addEventListener('dataavailable', event => {
@@ -682,6 +727,19 @@ export function setupAudioRecorder() {
 
   connect.addEventListener('click', () => connectInput());
   tunerConnect.addEventListener('click', () => connectInput());
+  liveToggle.addEventListener('click', async () => {
+    liveEnabled = !liveEnabled;
+    liveToggle.setAttribute('aria-pressed', String(liveEnabled));
+    if (!liveEnabled) {
+      resetLive();
+      return;
+    }
+    resetLive(stream ? 'Play your guitar' : 'Connecting input…');
+    if (!stream) {
+      await connectInput();
+      if (!stream) resetLive('Connect an audio input in Settings');
+    }
+  });
   input.addEventListener('change', () => connectInput(input.value));
   inputChannel.addEventListener('change', () => {
     if (!routeChannel || recorder) return;
@@ -689,6 +747,7 @@ export function setupAudioRecorder() {
     preferredChannels.set(channelKey, inputChannel.value);
     saveAudioPreferences();
     showPitch();
+    if (liveEnabled) resetLive('Play your guitar');
   });
   disconnect.addEventListener('click', () => {
     releaseInput();
