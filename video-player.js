@@ -37,7 +37,17 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
   const run = document.getElementById('video-run');
   const keyHint = document.getElementById('video-key');
   const count = document.getElementById('video-count');
+  const volumeInput = document.getElementById('video-volume');
+  const muteButton = document.getElementById('video-mute');
   const playView = document.getElementById('play-view');
+  const savedAudio = readPreference('video-audio', null);
+  const validVolume = value => Number.isInteger(value) && value >= 0 && value <= 100;
+  let volume = validVolume(savedAudio?.volume) ? savedAudio.volume : 100;
+  let muted = savedAudio?.muted === true;
+  let audibleVolume = (validVolume(savedAudio?.audibleVolume) && savedAudio.audibleVolume) || volume || 100;
+  let audioPreferenceSet = Boolean(savedAudio);
+  let lastAudioSetting = -Infinity;
+  let audioTimer;
   let song;
   let source;
   let original;
@@ -93,6 +103,42 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
     run.setAttribute('aria-label', label);
     count.hidden = !cancelCount;
     keyHint.hidden = Boolean(cancelCount);
+  }
+
+  function renderAudio() {
+    const silent = muted || volume === 0;
+    const effectiveVolume = muted ? 0 : volume;
+    muteButton.setAttribute('aria-pressed', String(silent));
+    muteButton.title = silent ? 'Unmute video' : 'Mute video';
+    volumeInput.value = effectiveVolume;
+    volumeInput.setAttribute('aria-valuetext', silent ? 'Muted' : `${effectiveVolume}%`);
+    volumeInput.style.setProperty('--position', `${effectiveVolume}%`);
+  }
+
+  function saveAudio() {
+    if (volume > 0) audibleVolume = volume;
+    audioPreferenceSet = true;
+    writePreference('video-audio', { volume, muted, audibleVolume });
+  }
+
+  function applyAudio() {
+    renderAudio();
+    if (!ready) return;
+    lastAudioSetting = performance.now();
+    activePlayer.setVolume(volume);
+    if (muted) activePlayer.mute();
+    else activePlayer.unMute();
+  }
+
+  function readPlayerAudio() {
+    if (!ready || document.hidden || performance.now() - lastAudioSetting < 700) return;
+    const level = activePlayer.getVolume();
+    const silent = activePlayer.isMuted();
+    if (!validVolume(level) || typeof silent !== 'boolean' || (level === volume && silent === muted)) return;
+    volume = level;
+    muted = silent;
+    renderAudio();
+    saveAudio();
   }
 
   function stopTransport() {
@@ -184,6 +230,7 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
   function releasePlayer() {
     const wasReady = ready;
     stopTransport();
+    clearInterval(audioTimer);
     ready = false;
     seekAfterPause = false;
     duration = 0;
@@ -249,7 +296,7 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
     frame.replaceChildren(player);
     frame.removeAttribute('aria-busy');
     if (!Player) {
-      setMessage('Timestamp controls are unavailable for this player.');
+      setMessage('Practice controls are unavailable for this player.');
       return;
     }
     activePlayer = new Player(player, {
@@ -261,6 +308,9 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
           duration = event.target.getDuration();
           readRange(false);
           event.target.cueVideoById({ videoId: candidate.id, startSeconds: start });
+          if (audioPreferenceSet) applyAudio();
+          else readPlayerAudio();
+          audioTimer = setInterval(readPlayerAudio, 300);
           transport.hidden = false;
           onReadyChanged();
         },
@@ -349,13 +399,28 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
 
   toggle.addEventListener('click', () => panel.hidden ? open() : close());
   run.addEventListener('click', runRange);
+  renderAudio();
+  volumeInput.addEventListener('input', () => {
+    volume = volumeInput.valueAsNumber;
+    muted = false;
+    applyAudio();
+  });
+  volumeInput.addEventListener('change', saveAudio);
+  muteButton.addEventListener('click', () => {
+    const silent = muted || volume === 0;
+    if (volume === 0) volume = audibleVolume;
+    muted = !silent;
+    applyAudio();
+    saveAudio();
+  });
   for (const field of [startField, endField]) field.addEventListener('change', () => {
     if (ready) readRange();
   });
   document.addEventListener('keydown', event => {
     if (event.key !== ' ' || event.defaultPrevented || event.ctrlKey || event.altKey ||
         event.metaKey || event.shiftKey || !ready || panel.hidden || playView.hidden) return;
-    if (event.target !== toggle && event.target.closest?.('button, input, select, textarea, a, summary, [contenteditable]')) return;
+    if (event.target !== toggle && event.target !== volumeInput &&
+        event.target.closest?.('button, input, select, textarea, a, summary, [contenteditable]')) return;
     event.preventDefault();
     if (!event.repeat) runRange();
   });

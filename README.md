@@ -12,9 +12,9 @@ An electric guitar practice app. Find a song, see which notes fit on the fretboa
 
 In **Play**, use the waveform button to see detected notes and an estimated chord. Live mode shows one possible fingering for the detected notes. Switch it off to see the full scale. Recordings capture your selected input, so use headphones to keep speaker sound out of a microphone.
 
-With a YouTube video open, set **Start** and **End** for the section you’re practicing. Press **Space** or the play button beneath the video for a four-beat count-in. Press it again to pause and return to Start. Fretless saves the current take when the video rewinds during practice. Choose **Keep recording** under **Settings → Audio and recording → On video rewind** for a continuous take.
+With a YouTube video open, adjust its volume below the player and set **Start** and **End** for the section you’re practicing. Press **Space** or the play button beneath the video for a four-beat count-in. Press it again to pause and return to Start. Fretless saves the current take when the video rewinds during practice. Choose **Keep recording** under **Settings → Audio and recording → On video rewind** for a continuous take.
 
-To see a tab move with YouTube, use **Song tab → Import tab** with a matching Guitar Pro or MusicXML file. **Follow video** tracks playback and rewinds. Use **Tab starts** to align the first measure if the video starts earlier. Text tabs display in the panel without timing.
+To see a tab move with YouTube, use **Song tab → Import tab** with a matching Guitar Pro or MusicXML file. Where available, use **Download tab → Guitar Pro** on Songsterr. Fretless remembers the imported tab for that song in your browser. **Follow video** tracks playback and rewinds, and **Tab starts** aligns the first measure. Text tabs display without timing.
 
 ![Phosphor Green tuner showing the low E string in tune](docs/screenshots/tuner.png)
 

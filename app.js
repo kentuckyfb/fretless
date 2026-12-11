@@ -8,7 +8,7 @@ import { setupAudioRecorder } from './audio-recorder.js';
 import { setupVideoPlayer } from './video-player.js';
 import { setupTabFollow } from './tab-follow.js';
 import { youtubeWatch } from './youtube.js';
-import { readPreference, writePreference } from './preferences.js';
+import { readPreference, writePreference, songTabFile } from './preferences.js';
 
 const $ = id => document.getElementById(id);
 const tabFollow = setupTabFollow(() => videoPlayer.clock());
@@ -551,6 +551,9 @@ function renderTab() {
   $('clear-tab').hidden = !importedTab;
   $('import-tab').hidden = !importedTab && !showMelody;
   $('tab-options').hidden = Boolean(importedTab || showMelody);
+  $('tab-empty-help').hidden = $('tab-options').hidden || Boolean(tabMessage);
+  $('tab-empty-help').textContent = source?.label === 'Songsterr' && !source.search
+    ? 'Import a Guitar Pro file from Songsterr to view this tab here.' : 'Import a Guitar Pro, MusicXML, or text tab to view it here.';
   $('phrase-heading').hidden = !showMelody;
   $('phrase-heading').parentElement.hidden = !showMelody && !importedTab?.score;
   $('score-track-control').hidden = (importedTab?.tracks?.length ?? 0) < 2;
@@ -562,7 +565,7 @@ function renderTab() {
   const status = $('tab-status');
   status.textContent = tabMessage;
   status.hidden = !status.textContent;
-  $('clear-tab').title = importedTab ? `Close ${importedTab.name}` : 'Close imported tab';
+  $('clear-tab').title = importedTab ? `Remove ${importedTab.name} from Fretless` : 'Remove imported tab';
   renderSources();
 }
 
@@ -575,7 +578,8 @@ function clearTab() {
   $('score').replaceChildren();
 }
 
-async function importTab(file) {
+async function importTab(file, { remember = true } = {}) {
+  const key = songKey(state.song);
   const revision = ++tabRevision;
   stopPlayback();
   tabMessage = 'Opening tab…';
@@ -638,6 +642,13 @@ async function importTab(file) {
       });
       next.api.renderScore(next.score, [next.tracks[0].index]);
     }
+    if (remember) {
+      await songTabFile(key, file).catch(() => {
+        if (revision !== tabRevision || tabMessage) return;
+        tabMessage = 'Tab open for this session. Browser storage is unavailable.';
+        renderTab();
+      });
+    }
   } catch (error) {
     if (revision !== tabRevision) return;
     if (importedTab === next) clearTab();
@@ -645,6 +656,13 @@ async function importTab(file) {
       ? error.message : 'Could not open this tab. Try a Guitar Pro, MusicXML, or text tab file.';
     renderTab();
   }
+}
+
+async function restoreTab(song) {
+  if (importedTab || tabMessage) return;
+  const revision = tabRevision;
+  const file = await songTabFile(songKey(song)).catch(() => null);
+  if (revision === tabRevision && song === state.song && file instanceof File) importTab(file, { remember: false });
 }
 
 function chordDiagram(name, shape) {
@@ -777,6 +795,7 @@ async function loadSong(song, { keepView = false } = {}) {
   $('query').value = '';
   closeSearch();
   render();
+  restoreTab(song);
   if (!lookup) return;
   try {
     const details = await readApi(`/api/key?${new URLSearchParams(recording)}`);
@@ -1040,10 +1059,19 @@ $('tab-file').addEventListener('change', () => {
   $('tab-file').value = '';
   if (file) importTab(file);
 });
-$('clear-tab').addEventListener('click', () => {
+$('clear-tab').addEventListener('click', async () => {
+  const key = songKey(state.song);
   clearTab();
   renderTab();
   ($('tab-options').hidden ? $('import-tab') : $('import-tab-inline')).focus();
+  const revision = tabRevision;
+  try {
+    await songTabFile(key, null);
+  } catch {
+    if (revision !== tabRevision) return;
+    tabMessage = 'Could not remove the saved tab from browser storage.';
+    renderTab();
+  }
 });
 $('score-track').addEventListener('change', () => {
   if (importedTab?.api) importedTab.api.renderScore(importedTab.score, [Number($('score-track').value)]);

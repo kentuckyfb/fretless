@@ -162,10 +162,20 @@
             </div>
           </div>
           <div id="video-frame" class="video-frame" hidden></div>
-          <div id="video-transport" class="video-transport" role="group" aria-label="Video practice range" hidden>
+          <div id="video-transport" class="video-transport" role="group" aria-label="Video controls" hidden>
             <button id="video-run" type="button" class="icon-button" aria-label="Play video with count-in" aria-keyshortcuts="Space" title="Play with four-beat count-in (Space)"><span class="transport-icon" aria-hidden="true"></span></button>
             <label class="video-time"><span>Start</span><input id="video-start" type="text" maxlength="12" placeholder="0:00" autocomplete="off" spellcheck="false"></label>
             <label class="video-time"><span>End</span><input id="video-end" type="text" maxlength="12" placeholder="—" autocomplete="off" spellcheck="false"></label>
+            <div class="video-audio">
+              <button id="video-mute" type="button" class="icon-button" aria-label="Mute video" aria-pressed="false" title="Mute video">
+                <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 8h3l4-4v12l-4-4H3z"/>
+                  <path class="video-sound-on" d="M13 7a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/>
+                  <path class="video-sound-off" d="m13 8 4 4m0-4-4 4"/>
+                </svg>
+              </button>
+              <input id="video-volume" type="range" class="audio-seek" min="0" max="100" value="100" aria-label="Video volume">
+            </div>
             <kbd id="video-key" aria-hidden="true">Space</kbd>
             <output id="video-count" class="video-count" aria-label="Count-in beat" aria-live="off" hidden></output>
           </div>
@@ -177,7 +187,7 @@
             <div class="panel-top">
               <h2 id="tab-title">Song tab</h2>
               <div class="tab-actions">
-                <button type="button" id="clear-tab" class="icon-button" aria-label="Close imported tab" title="Close imported tab" hidden><span class="icon" aria-hidden="true">close</span></button>
+                <button type="button" id="clear-tab" class="icon-button" aria-label="Remove imported tab from Fretless" title="Remove imported tab" hidden><span class="icon" aria-hidden="true">close</span></button>
                 <button type="button" id="import-tab" class="icon-button" aria-label="Open tab file" title="Open tab file"><span class="icon" aria-hidden="true">folder_open</span></button>
                 <input id="tab-file" type="file" accept=".txt,.tab,.gp,.gp3,.gp4,.gp5,.gpx,.gp7,.gp8,.musicxml,.mxl,.xml" hidden>
               </div>
@@ -200,9 +210,10 @@
                 <div id="score" class="score" tabindex="0" aria-label="Scrollable guitar tablature" hidden></div>
               </div>
               <div id="tab-options" class="tab-options">
-                <a id="tab-link" class="tab-button" target="_blank" rel="noopener noreferrer" hidden><span id="tab-link-label"></span><span class="icon" aria-hidden="true">arrow_outward</span></a>
                 <button id="import-tab-inline" class="tab-button" type="button" title="Open a Guitar Pro, MusicXML, or text tab"><span class="icon" aria-hidden="true">folder_open</span> Import tab</button>
+                <a id="tab-link" class="tab-button" target="_blank" rel="noopener noreferrer" hidden><span id="tab-link-label"></span><span class="icon" aria-hidden="true">arrow_outward</span></a>
               </div>
+              <p id="tab-empty-help" class="card-footnote" hidden></p>
               <p id="tab-status" class="card-footnote" role="status" hidden></p>
             </div>
           </section>

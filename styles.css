@@ -653,8 +653,10 @@ h1, h2, h3, p { margin: 0; }
 }
 .tab-button:hover { border-color: var(--accent); background: var(--hover); }
 .tab-button[aria-pressed='true'] { color: var(--accent); background: var(--accent-wash); }
-#tab-link { color: var(--accent); background: var(--accent-wash); }
-#tab-link:hover { background: var(--hover); }
+.tab-options .tab-button { padding-inline: 8px; }
+#import-tab-inline { color: var(--accent); background: var(--accent-wash); }
+#import-tab-inline:hover { background: var(--hover); }
+#tab-empty-help { margin-top: 7px; font-size: .75rem; }
 #tab-offset { width: min(82px, 23vw); }
 #tab-mark-start { border: 1px solid var(--line); border-radius: var(--screen-radius, 7px); background: var(--control, var(--raised)); }
 #tab-mark-start:hover { color: var(--accent); border-color: var(--accent); }
