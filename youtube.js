@@ -22,3 +22,13 @@ export function youtubeId(value) {
 }
 
 export const youtubeWatch = id => `https://www.youtube.com/watch?v=${id}`;
+
+export function videoTimestamp(value) {
+  const input = value.trim();
+  if (!input) return null;
+  if (!/^\d+(?::\d{1,2}){0,2}(?:\.\d{1,3})?$/.test(input)) return NaN;
+  const parts = input.split(':').map(Number);
+  if (parts.slice(1).some(part => part >= 60)) return NaN;
+  const seconds = parts.reduce((total, part) => total * 60 + part, 0);
+  return Number.isFinite(seconds) ? seconds : NaN;
+}

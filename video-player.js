@@ -1,5 +1,6 @@
 import { normalizeSearch } from './search.js';
-import { youtubeId, youtubeWatch } from './youtube.js';
+import { videoTimestamp, youtubeId, youtubeWatch } from './youtube.js';
+import { readPreference, writePreference } from './preferences.js';
 
 let playerApi;
 
@@ -20,7 +21,7 @@ function loadPlayer() {
   return playerApi;
 }
 
-export function setupVideoPlayer(readApi, onSourceChanged, showPlay) {
+export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn) {
   const toggle = document.getElementById('video-toggle');
   const panel = document.getElementById('video-panel');
   const frame = document.getElementById('video-frame');
@@ -30,11 +31,26 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay) {
   const field = document.getElementById('video-url');
   const external = document.getElementById('video-open');
   const status = document.getElementById('video-status');
+  const transport = document.getElementById('video-transport');
+  const startField = document.getElementById('video-start');
+  const endField = document.getElementById('video-end');
+  const run = document.getElementById('video-run');
+  const keyHint = document.getElementById('video-key');
+  const count = document.getElementById('video-count');
+  const playView = document.getElementById('play-view');
   let song;
   let source;
   let original;
   let revision = 0;
   let activePlayer;
+  let ready = false;
+  let start = 0;
+  let end = null;
+  let duration = 0;
+  let active = false;
+  let seekAfterPause = false;
+  let boundaryTimer;
+  let cancelCount;
   const blocked = new Set();
 
   const storageKey = (name = 'fretless') => `${name}:youtube:${normalizeSearch(song.title)}:${normalizeSearch(song.artist)}`;
@@ -70,7 +86,102 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay) {
     version.hidden = !label;
   }
 
+  function renderTransport() {
+    run.toggleAttribute('data-playing', active);
+    const label = active ? 'Pause and return to start' : 'Play with four-beat count-in';
+    run.title = label + ' (Space)';
+    run.setAttribute('aria-label', label);
+    count.hidden = !cancelCount;
+    keyHint.hidden = Boolean(cancelCount);
+  }
+
+  function stopTransport() {
+    cancelCount?.();
+    cancelCount = undefined;
+    clearInterval(boundaryTimer);
+    active = false;
+    renderTransport();
+  }
+
+  function rewind() {
+    stopTransport();
+    if (!ready) return;
+    const state = activePlayer.getPlayerState();
+    seekAfterPause = state === 1;
+    if (seekAfterPause) activePlayer.pauseVideo();
+    else if (state === 2) activePlayer.seekTo(start, true);
+    else {
+      activePlayer.pauseVideo();
+      activePlayer.cueVideoById({ videoId: source.id, startSeconds: start });
+    }
+  }
+
+  function readRange(save = true) {
+    const nextStart = videoTimestamp(startField.value) ?? 0;
+    const nextEnd = videoTimestamp(endField.value);
+    const invalid = Number.isNaN(nextStart) || (duration > 0 && nextStart >= duration) ? startField
+      : Number.isNaN(nextEnd) || (nextEnd !== null && (nextEnd <= nextStart || (duration > 0 && nextEnd > duration))) ? endField : null;
+    for (const field of [startField, endField]) {
+      if (field === invalid) field.setAttribute('aria-invalid', 'true');
+      else field.removeAttribute('aria-invalid');
+    }
+    if (invalid) {
+      const parsed = invalid === startField ? nextStart : nextEnd;
+      setMessage(Number.isNaN(parsed) ? 'Enter a time like 1:23 or 83.'
+        : invalid === startField ? 'Start must be before the video ends.'
+        : nextEnd <= nextStart ? 'End must be after Start.' : 'End is past the video duration.');
+      return false;
+    }
+    const changed = start !== nextStart || end !== nextEnd;
+    start = nextStart;
+    end = nextEnd;
+    setMessage();
+    if (save) {
+      writePreference('video-range-' + source.id, { start: startField.value.trim(), end: endField.value.trim() });
+      if (changed) rewind();
+    }
+    return true;
+  }
+
+  function runRange() {
+    if (!ready) return;
+    if (active) return rewind();
+    if (!readRange()) return;
+    const state = activePlayer.getPlayerState();
+    // Keep a paused frame visible during the count-in when the clip is already loaded.
+    if (state === 2) activePlayer.seekTo(start, true);
+    else activePlayer.cueVideoById({ videoId: source.id, startSeconds: start });
+    seekAfterPause = false;
+    active = true;
+    count.textContent = '';
+    cancelCount = countIn(
+      beat => { count.textContent = beat + ' / 4'; },
+      () => {
+        cancelCount = undefined;
+        renderTransport();
+        activePlayer.playVideo();
+      },
+      () => {
+        rewind();
+        setMessage('The count-in audio could not start. Try Play again.');
+      },
+    );
+    renderTransport();
+  }
+
+  function watchRange(player) {
+    clearInterval(boundaryTimer);
+    boundaryTimer = setInterval(() => {
+      if (end !== null && player.getCurrentTime() >= end) rewind();
+    }, 60);
+  }
+
   function releasePlayer() {
+    stopTransport();
+    ready = false;
+    seekAfterPause = false;
+    duration = 0;
+    transport.hidden = true;
     activePlayer?.destroy();
     activePlayer = null;
     frame.replaceChildren();
@@ -95,7 +206,7 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay) {
       .filter((entry, index, all) => entry && !blocked.has(entry.id) && all.findIndex(other => other?.id === entry.id) === index);
   }
 
-  async function play(candidates, muted = false) {
+  async function play(candidates) {
     const token = ++revision;
     const [candidate, ...rest] = candidates;
     if (!candidate) {
@@ -107,6 +218,11 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay) {
     source = candidate;
     setVersion(candidate.badge);
     releasePlayer();
+    const saved = readPreference('video-range-' + candidate.id, {});
+    startField.value = typeof saved.start === 'string' ? saved.start : '';
+    endField.value = typeof saved.end === 'string' ? saved.end : '';
+    start = 0;
+    end = null;
     frame.hidden = false;
     frame.setAttribute('aria-busy', 'true');
     setExternal(original?.id ?? candidate.id);
@@ -121,28 +237,55 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay) {
     player.referrerPolicy = 'strict-origin-when-cross-origin';
     player.allow = 'autoplay; encrypted-media; picture-in-picture';
     player.allowFullscreen = true;
-    const params = new URLSearchParams({ autoplay: '1', playsinline: '1', mute: muted ? '1' : '0', rel: '0', enablejsapi: '1', origin: location.origin });
+    const params = new URLSearchParams({ autoplay: '0', playsinline: '1', rel: '0', enablejsapi: '1', origin: location.origin });
     player.src = `https://www.youtube-nocookie.com/embed/${candidate.id}?${params}`;
     frame.replaceChildren(player);
     frame.removeAttribute('aria-busy');
-    if (!Player) return;
+    if (!Player) {
+      setMessage('Timestamp controls are unavailable for this player.');
+      return;
+    }
     activePlayer = new Player(player, {
       events: {
         onReady: event => {
           if (token !== revision) return;
-          if (muted) event.target.mute();
-          event.target.playVideo();
+          activePlayer = event.target;
+          ready = true;
+          duration = event.target.getDuration();
+          readRange(false);
+          event.target.cueVideoById({ videoId: candidate.id, startSeconds: start });
+          transport.hidden = false;
         },
-        onAutoplayBlocked: event => {
-          if (token !== revision || muted) return;
-          muted = true;
-          event.target.mute();
-          event.target.playVideo();
+        onStateChange: event => {
+          if (token !== revision) return;
+          duration = event.target.getDuration() || duration;
+          if (event.data === 1) {
+            cancelCount?.();
+            cancelCount = undefined;
+            active = true;
+            renderTransport();
+            watchRange(event.target);
+          } else {
+            clearInterval(boundaryTimer);
+            if (event.data === 0) rewind();
+            if (event.data === 2) {
+              if (seekAfterPause) {
+                seekAfterPause = false;
+                event.target.seekTo(start, true);
+              }
+              if (!cancelCount) stopTransport();
+            }
+          }
+        },
+        onAutoplayBlocked: () => {
+          if (token !== revision) return;
+          rewind();
+          setMessage('Playback was blocked. Use Play in the video.');
         },
         onError: event => {
           if (token !== revision) return;
           if ([100, 101, 150].includes(event.data)) blocked.add(candidate.id);
-          play(rest, muted);
+          play(rest);
         },
       },
     });
@@ -194,6 +337,21 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay) {
   }
 
   toggle.addEventListener('click', () => panel.hidden ? open() : close());
+  run.addEventListener('click', runRange);
+  for (const field of [startField, endField]) field.addEventListener('change', () => {
+    if (ready) readRange();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== ' ' || event.defaultPrevented || event.ctrlKey || event.altKey ||
+        event.metaKey || event.shiftKey || !ready || panel.hidden || playView.hidden) return;
+    if (event.target !== toggle && event.target.closest?.('button, input, select, textarea, a, summary, [contenteditable]')) return;
+    event.preventDefault();
+    if (!event.repeat) runRange();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && cancelCount) rewind();
+  });
+  window.addEventListener('pagehide', () => { if (ready) rewind(); });
   document.getElementById('video-close').addEventListener('click', () => close(true));
   panel.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
@@ -205,7 +363,6 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay) {
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
-    revision++;
     const id = youtubeId(field.value);
     if (!id) {
       field.setCustomValidity('Enter a YouTube video link.');

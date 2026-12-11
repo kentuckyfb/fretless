@@ -12,6 +12,8 @@ An electric guitar practice app. Find a song, see which notes fit on the fretboa
 
 In **Play**, use the waveform button to see the notes you’re playing and an estimated chord. Highlights show possible frets for those pitches. Recordings capture your selected input, so use headphones to keep speaker sound out of a microphone.
 
+With a YouTube video open, set **Start** and **End** for the section you’re practicing. Press **Space** or the play button beneath the video for a four-beat count-in. Press it again to reset and pause.
+
 ![Phosphor Green tuner showing the low E string in tune](docs/screenshots/tuner.png)
 
 ## Run locally

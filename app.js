@@ -135,6 +135,62 @@ function getAudioContext() {
   return audio;
 }
 
+function scheduleClick(context, destination, time) {
+  const click = context.createOscillator();
+  const envelope = context.createGain();
+  click.frequency.value = 1200;
+  envelope.gain.setValueAtTime(0.0001, time);
+  envelope.gain.exponentialRampToValueAtTime(0.16, time + 0.002);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, time + 0.034);
+  click.connect(envelope).connect(destination);
+  click.onended = () => {
+    click.disconnect();
+    envelope.disconnect();
+  };
+  click.start(time);
+  click.stop(time + 0.036);
+}
+
+function videoCountIn(onBeat, onComplete, onError) {
+  const bpm = $('metronome-bpm').valueAsNumber;
+  const seconds = 60 / (Number.isFinite(bpm) && bpm > 0 ? bpm : 120);
+  const timers = [];
+  let channel;
+  let cancelled = false;
+  const cancel = () => {
+    cancelled = true;
+    timers.forEach(timer => clearTimeout(timer));
+    channel?.disconnect();
+    channel = undefined;
+  };
+  (async () => {
+    try {
+      const context = getAudioContext();
+      if (context.state !== 'running') await context.resume();
+      if (cancelled) return;
+      channel = context.createGain();
+      channel.connect(master);
+      const start = context.currentTime + 0.035;
+      const at = (time, callback) => timers.push(setTimeout(callback, Math.max(0, (time - context.currentTime) * 1000)));
+      for (let i = 0; i < 4; i++) {
+        const time = start + i * seconds;
+        scheduleClick(context, channel, time);
+        at(time, () => onBeat(i + 1));
+      }
+      at(start + 4 * seconds, () => {
+        cancel();
+        onComplete();
+      });
+    } catch {
+      if (!cancelled) {
+        cancel();
+        queueMicrotask(onError);
+      }
+    }
+  })();
+  return cancel;
+}
+
 function setupMetronome() {
   const input = $('metronome-bpm');
   const decrease = $('bpm-down');
@@ -190,19 +246,7 @@ function setupMetronome() {
         const time = Math.max(lastBeat + 60 / bpm, now + 0.01);
         if (time > now + 0.1) return;
         lastBeat = time;
-        const click = context.createOscillator();
-        const envelope = context.createGain();
-        click.frequency.value = 1200;
-        envelope.gain.setValueAtTime(0.0001, time);
-        envelope.gain.exponentialRampToValueAtTime(0.16, time + 0.002);
-        envelope.gain.exponentialRampToValueAtTime(0.0001, time + 0.034);
-        click.connect(envelope).connect(channel);
-        click.onended = () => {
-          click.disconnect();
-          envelope.disconnect();
-        };
-        click.start(time);
-        click.stop(time + 0.036);
+        scheduleClick(context, channel, time);
       }
 
       tick();
@@ -1036,7 +1080,7 @@ $('audio-file').addEventListener('change', async () => {
   render();
 });
 
-const videoPlayer = setupVideoPlayer(readApi, renderSources, () => showWorkspaceTab($('tab-play')));
+const videoPlayer = setupVideoPlayer(readApi, renderSources, () => showWorkspaceTab($('tab-play')), videoCountIn);
 const updateMetronomeTempo = setupMetronome();
 showWorkspaceTab(workspaceTabs.find(tab => tab.id === currentView) ?? $('tab-play'), false);
 loadSong(Array.from(recentSongs.values()).at(-1)?.song ?? SONGS[0], { keepView: true });

@@ -150,6 +150,13 @@
             </div>
           </div>
           <div id="video-frame" class="video-frame" hidden></div>
+          <div id="video-transport" class="video-transport" role="group" aria-label="Video practice range" hidden>
+            <label class="video-time"><span>Start</span><input id="video-start" type="text" maxlength="12" placeholder="0:00" autocomplete="off" spellcheck="false"></label>
+            <label class="video-time"><span>End</span><input id="video-end" type="text" maxlength="12" placeholder="Full video" autocomplete="off" spellcheck="false"></label>
+            <button id="video-run" type="button" class="icon-button" aria-label="Play video with count-in" aria-keyshortcuts="Space" title="Play with four-beat count-in (Space)"><span class="transport-icon" aria-hidden="true"></span></button>
+            <kbd id="video-key" aria-hidden="true">Space</kbd>
+            <output id="video-count" class="video-count" aria-label="Count-in beat" aria-live="off" hidden></output>
+          </div>
           <p id="video-status" class="card-footnote" role="status" hidden></p>
         </section>
 
