@@ -376,6 +376,17 @@ h1, h2, h3, p { margin: 0; }
   flex-wrap: wrap;
   gap: 6px 8px;
 }
+.recorder-toolbar .input-monitor-toggle {
+  min-height: 32px;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--screen-radius, 7px);
+  background: var(--board);
+  font-size: .75rem;
+}
+.recorder-toolbar .input-monitor-toggle[aria-pressed='true'] {
+  color: var(--ink);
+}
 .recorder-actions, .transport-buttons { display: flex; align-items: center; gap: 2px; }
 .transport-buttons {
   padding: 2px;

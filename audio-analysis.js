@@ -54,8 +54,36 @@ export function createGuitarNoteDetector(sampleRate) {
   const imaginary = new Float64Array(SIZE);
   const levels = new Float64Array(last + 2);
   const reduced = stride > 1 ? new Float32Array(SIZE) : null;
+  const calibrationLevels = [];
+  let noiseFloor = 0;
+  let previousRms = 0;
+  let activeFrames = 0;
   return samples => {
     const start = samples.length - frameSize;
+    let energy = 0;
+    let count = 0;
+    for (let i = Math.max(0, start); i < samples.length; i++) {
+      const sample = samples[i] ?? 0;
+      energy += sample * sample;
+      count++;
+    }
+    if (!count) return [];
+    const rms = Math.sqrt(energy / count);
+    if (calibrationLevels.length < 12) {
+      calibrationLevels.push(rms);
+      previousRms = rms;
+      if (calibrationLevels.length === 12) {
+        calibrationLevels.sort((a, b) => a - b);
+        noiseFloor = calibrationLevels[2];
+      }
+      return [];
+    }
+    if (!activeFrames) noiseFloor = noiseFloor * 0.92 + rms * 0.08;
+    const onset = rms >= Math.max(0.004, noiseFloor * 1.5) && rms >= previousRms * 1.35;
+    previousRms = rms;
+    if (onset || (activeFrames && rms >= Math.max(0.004, noiseFloor * 1.5))) activeFrames = 20;
+    else if (activeFrames) activeFrames--;
+    if (!activeFrames) return [];
     if (reduced) {
       for (let i = 0; i < SIZE; i++) {
         let sum = 0;
@@ -98,8 +126,34 @@ export function createGuitarNoteDetector(sampleRate) {
       if (peaks.some(other => other.level > level * 3 && Math.abs(other.frequency - frequency) < binHz * 2.3)) continue;
       if ((possible.get(midi)?.level ?? 0) < level) possible.set(midi, { midi, frequency, level });
     }
+    const harmonicSupport = new Map();
+    for (const peak of peaks) {
+      for (let harmonic = 2; harmonic <= 12; harmonic++) {
+        const frequency = peak.frequency / harmonic;
+        const midi = Math.round(69 + 12 * Math.log2(frequency / 440));
+        if (midi < 35 || midi > 88) continue;
+        const fundamental = 440 * 2 ** ((midi - 69) / 12);
+        const expected = fundamental * harmonic;
+        if (Math.abs(peak.frequency - expected) > Math.max(binHz * 1.2, expected * 0.015)) continue;
+        const support = harmonicSupport.get(midi) ?? new Map();
+        support.set(harmonic, peak.level);
+        harmonicSupport.set(midi, support);
+      }
+    }
+    const gcd = (a, b) => b ? gcd(b, a % b) : a;
+    for (const [midi, support] of harmonicSupport) {
+      const harmonics = Array.from(support.keys());
+      if (harmonics.length < 3 || harmonics.reduce(gcd) !== 1) continue;
+      if (possible.has(midi)) continue;
+      const fundamental = 440 * 2 ** ((midi - 69) / 12);
+      if (Array.from(possible.values()).some(note => !isOvertone(note, { frequency: fundamental }))) continue;
+      const evidence = Array.from(support, ([harmonic, level]) => level / Math.sqrt(harmonic))
+        .reduce((sum, value) => sum + value, 0);
+      if (evidence < strongest * 0.16) continue;
+      possible.set(midi, { midi, frequency: fundamental, level: evidence });
+    }
     const notes = [];
-    for (const peak of possible.values()) {
+    for (const peak of Array.from(possible.values()).sort((a, b) => a.frequency - b.frequency)) {
       // An overlapping harmonic can be louder than the string's fundamental.
       if (!notes.some(lower => isOvertone(peak, lower))) notes.push(peak);
     }

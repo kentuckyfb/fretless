@@ -134,38 +134,3 @@ export function placeMelody(melody, tuning, preferredFret = 2) {
     return positions.sort((a,b) => Math.abs(a.fret - preferredFret) - Math.abs(b.fret - preferredFret))[0] ?? null;
   });
 }
-
-export function liveFingering(notes, tuning, [firstFret, lastFret]) {
-  const options = notes.map(midi => TUNINGS[tuning].midi.flatMap((open, string) => {
-    const fret = midi - open;
-    return fret >= firstFret && fret <= lastFret ? [{ midi, string, fret }] : [];
-  })).filter(positions => positions.length);
-  const current = [];
-  let best = [];
-  let bestCost = Infinity;
-
-  function pick(index, usedStrings, lowest, highest, effort) {
-    if (current.length + options.length - index < best.length) return;
-    if (index === options.length) {
-      const span = highest ? highest - lowest : 0;
-      const cost = effort + span * span;
-      if (current.length > best.length || (current.length === best.length && cost < bestCost)) {
-        best = current.slice();
-        bestCost = cost;
-      }
-      return;
-    }
-    for (const position of options[index]) {
-      const bit = 1 << position.string;
-      if (usedStrings & bit) continue;
-      current.push(position);
-      pick(index + 1, usedStrings | bit, position.fret ? Math.min(lowest, position.fret) : lowest,
-        Math.max(highest, position.fret), effort + position.fret);
-      current.pop();
-    }
-    pick(index + 1, usedStrings, lowest, highest, effort);
-  }
-
-  pick(0, 0, Infinity, 0, 0);
-  return best;
-}

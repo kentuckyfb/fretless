@@ -95,6 +95,7 @@
             <button type="button" id="take-play" class="icon-button" aria-label="Play take" title="Play take" disabled><span class="transport-icon" aria-hidden="true"></span></button>
             <span id="record-time" role="timer">0:00</span>
           </div>
+          <button type="button" class="settings-sound input-monitor-toggle" id="input-monitor" aria-pressed="false" disabled><span>Input monitoring</span><span class="settings-switch" aria-hidden="true"></span></button>
           <div class="recorder-actions">
             <label id="recording-take" class="control take-player" hidden><span class="visually-hidden">Select take</span><select id="recorded-takes"></select></label>
             <label class="icon-button recorder-file upload-button" title="Open backing track">
@@ -239,7 +240,6 @@
           <button type="button" class="icon-button" id="disconnect-input" aria-label="Disconnect input" title="Disconnect input"><span class="icon" aria-hidden="true">close</span></button>
         </div>
         <label id="input-channel-control" class="control" hidden><span>Input channel</span><select id="input-channel"></select></label>
-        <button type="button" class="settings-sound" id="tuner-monitor" aria-pressed="false" disabled><span>Input monitoring</span><span class="settings-switch" aria-hidden="true"></span></button>
         <label class="control"><span>On video rewind</span><select id="take-on-rewind">
           <option value="save">Save take</option>
           <option value="continue">Keep recording</option>

@@ -1,6 +1,6 @@
 import {
   NOTES, SCALES, TUNINGS, pc, rootName, scaleNotes, tuningNotes, chordShape,
-  chordTones, diatonicChords, placeMelody, liveFingering, detectedChord,
+  chordTones, diatonicChords, placeMelody, detectedChord,
 } from './music.js';
 import { SONGS } from './songs.js';
 import { normalizeSearch, rankRecordings } from './search.js';
@@ -74,17 +74,19 @@ function paintLiveNotes() {
     marker?.remove();
   }
   liveMarkers = [];
-  for (const { string, fret, midi } of liveFingering(liveNotes, state.tuning, ranges[state.range])) {
-    const cell = fretCells[string][fret];
-    const dot = cell.querySelector('.dot');
-    if (dot) {
-      dot.classList.add('live-pitch');
-      liveMarkers.push({ dot });
-    } else {
-      const marker = make('span', 'live-note', NOTES[pc(midi)]);
-      marker.setAttribute('aria-hidden', 'true');
-      cell.append(marker);
-      liveMarkers.push({ marker });
+  for (const row of fretCells) {
+    for (const position of row) {
+      if (!position || !liveNotes.includes(position.midi)) continue;
+      const dot = position.cell.querySelector('.dot');
+      if (dot) {
+        dot.classList.add('live-pitch');
+        liveMarkers.push({ dot });
+      } else {
+        const marker = make('span', 'live-note', NOTES[pc(position.midi)]);
+        marker.setAttribute('aria-hidden', 'true');
+        position.cell.append(marker);
+        liveMarkers.push({ marker });
+      }
     }
   }
 }
@@ -96,8 +98,8 @@ function showLiveNotes(notes, message = '') {
   const output = $('live-reading');
   output.hidden = !message && !names;
   output.textContent = chord ? `${chord} · ${names}` : names || message;
-  output.title = names ? 'Detected pitches and one possible fingering in this fret range.' : '';
-  paintLiveNotes();
+  output.title = names ? 'Cyan markers show all fretboard positions matching the detected pitches; they cannot identify the exact string and fret played.' : '';
+  renderBoard();
 }
 
 function saveWorkspace() {
@@ -453,7 +455,7 @@ function renderTrack() {
 function renderBoard() {
   const board = $('fretboard');
   const left = $('fret-scroll').scrollLeft;
-  const [start, end] = ranges[state.range];
+  const [start, end] = liveNotes.length ? [0, 24] : ranges[state.range];
   const frets = Array.from({ length: end - start + 1 }, (_, i) => start + i);
   const notes = state.root == null ? [] : scaleNotes(state.root, state.scale);
   const byPitch = new Map(notes.map(note => [note.pitch, note]));
@@ -475,7 +477,7 @@ function renderBoard() {
       const marker = markers.has(fret) && (fret % 12 === 0 ? string === 1 || string === 3 : string === 2);
       const cell = make('div', `fret-cell${fret === 0 ? ' open' : ''}${fret % 2 ? ' alt' : ''}${marker ? ' inlay' : ''}`);
       const midi = open + fret;
-      fretCells[string][fret] = cell;
+      fretCells[string][fret] = { cell, midi };
       const pitch = pc(midi);
       const note = byPitch.get(pitch);
       const tone = chord.includes(pitch);

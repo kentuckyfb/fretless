@@ -76,7 +76,7 @@ export function setupAudioRecorder(onLiveNotes) {
   const note = element('tuner-note');
   const centsOutput = element('tuner-cents');
   const tunerStatus = element('tuner-status');
-  const monitorButton = element('tuner-monitor');
+  const monitorButton = element('input-monitor');
   const folderSetting = element('settings-record-folder');
   const saveStatus = element('record-save-status');
   const recordingFeedback = element('record-feedback');
