@@ -14,6 +14,8 @@ In **Play**, use the waveform button to see the notes you’re playing and an es
 
 With a YouTube video open, set **Start** and **End** for the section you’re practicing. Press **Space** or the play button beneath the video for a four-beat count-in. Press it again to pause and return to Start. Fretless saves the current take when the video rewinds during practice. Choose **Keep recording** under **Settings → Audio and recording → On video rewind** for a continuous take.
 
+To see a tab move with YouTube, use **Song tab → Import tab** with a matching Guitar Pro or MusicXML file. **Follow video** tracks playback and rewinds. Use **Tab starts** to align the first measure if the video starts earlier. Text tabs display in the panel without timing.
+
 ![Phosphor Green tuner showing the low E string in tune](docs/screenshots/tuner.png)
 
 ## Run locally

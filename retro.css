@@ -353,37 +353,45 @@ body {
 .video-frame { border-color: #737a82; border-radius: 3px; }
 .video-transport {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 5px 8px;
-  padding: 6px;
+  gap: 5px;
+  padding: 4px;
   border: 1px solid var(--screen-edge);
   border-radius: var(--screen-radius);
-  background: var(--board);
+  background: var(--theme-panel, var(--panel));
+  box-shadow: var(--bevel);
 }
 .video-time {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 5px;
-  padding-inline-start: 5px;
+  gap: 4px;
+  min-width: 0;
+  padding-inline-start: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--screen-radius);
+  background: var(--board);
+  box-shadow: var(--recess);
   color: var(--muted);
-  font-size: .75rem;
+  font-size: .69rem;
+  white-space: nowrap;
 }
 .video-time input {
   width: 100%;
   min-width: 0;
   min-height: 32px;
-  padding: 4px 5px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: var(--surface);
-  color: var(--ink);
+  padding: 4px 2px;
+  border: 0;
+  border-radius: var(--screen-radius);
+  background: transparent;
+  color: var(--tempo-color, #ffcb86);
   font: 600 .8125rem/1 var(--mono);
   text-overflow: ellipsis;
 }
+.video-time input:focus-visible { outline-offset: -2px; }
 .video-time input::placeholder { color: var(--muted); }
-.video-time input[aria-invalid='true'] { border-color: #ffa59d; }
+.video-time:has(input[aria-invalid='true']) { border-color: #ffa59d; }
 #video-run {
   --icon-size: 34px;
   border-color: var(--line);
@@ -395,21 +403,22 @@ body {
 #video-run:hover, #video-run[data-playing] { background: var(--accent-wash); border-color: var(--accent); }
 #video-run[data-playing] > .transport-icon { clip-path: none; width: 9px; height: 9px; }
 #video-key, .video-count {
-  grid-column: 1 / -1;
-  min-height: 1em;
-  justify-self: end;
+  grid-column: 4;
+  justify-self: center;
   padding-inline: 5px;
+  white-space: nowrap;
   color: var(--muted);
   font: 600 .69rem/1 var(--mono);
 }
 .video-count { color: var(--accent); }
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 400px) {
   #video-key { display: none; }
+  .video-transport { gap: 4px; }
+  .video-count { padding-inline: 1px; }
 }
 @media (max-width: 540px) {
-  .video-time { grid-template-columns: minmax(0, 1fr); gap: 3px; padding-inline-start: 0; }
   .video-time input { font-size: 1rem; }
-  #video-run { align-self: end; --icon-size: 36px; }
+  #video-run { --icon-size: 36px; }
 }
 .chord-card { width: 61px; }
 .chord-diagram { --diagram-line: #aeb4ba; }

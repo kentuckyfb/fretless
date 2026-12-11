@@ -21,7 +21,7 @@ function loadPlayer() {
   return playerApi;
 }
 
-export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, onPracticeStop) {
+export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, onPracticeStop, onReadyChanged) {
   const toggle = document.getElementById('video-toggle');
   const panel = document.getElementById('video-panel');
   const frame = document.getElementById('video-frame');
@@ -182,6 +182,7 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
   }
 
   function releasePlayer() {
+    const wasReady = ready;
     stopTransport();
     ready = false;
     seekAfterPause = false;
@@ -191,6 +192,7 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
     activePlayer = null;
     frame.replaceChildren();
     frame.removeAttribute('aria-busy');
+    if (wasReady) onReadyChanged();
   }
 
   function showUnavailable() {
@@ -260,6 +262,7 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
           readRange(false);
           event.target.cueVideoById({ videoId: candidate.id, startSeconds: start });
           transport.hidden = false;
+          onReadyChanged();
         },
         onStateChange: event => {
           if (token !== revision) return;
@@ -388,6 +391,15 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
   field.addEventListener('input', () => field.setCustomValidity(''));
 
   return {
+    clock() {
+      if (!ready) return null;
+      return {
+        id: source.id,
+        time: activePlayer.getCurrentTime(),
+        duration,
+        playing: activePlayer.getPlayerState() === 1,
+      };
+    },
     setSong(next) {
       if (song === next) return;
       close();

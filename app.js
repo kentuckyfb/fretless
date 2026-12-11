@@ -6,10 +6,12 @@ import { SONGS } from './songs.js';
 import { normalizeSearch, rankRecordings } from './search.js';
 import { setupAudioRecorder } from './audio-recorder.js';
 import { setupVideoPlayer } from './video-player.js';
+import { setupTabFollow } from './tab-follow.js';
 import { youtubeWatch } from './youtube.js';
 import { readPreference, writePreference } from './preferences.js';
 
 const $ = id => document.getElementById(id);
+const tabFollow = setupTabFollow(() => videoPlayer.clock());
 const make = (tag, className, text) => {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -549,18 +551,17 @@ function renderTab() {
   updateLink('tab', source);
   if (source?.url) {
     const action = source.search ? 'Find song tabs' : source.tutorial ? 'Open guitar tutorial' : 'Open song tab';
-    $('tab-link-label').textContent = action;
-    $('tab-link-source').textContent = [source.label, source.note].filter(Boolean).join(' · ');
+    $('tab-link-label').textContent = source.search || source.tutorial ? action : source.label;
     const label = `${action} for ${song.title} · ${source.label}`;
-    $('tab-link').title = label;
+    $('tab-link').title = [label, source.note].filter(Boolean).join(' · ');
     $('tab-link').setAttribute('aria-label', label);
   }
   $('tab-panel').classList.toggle('full-score', Boolean(importedTab?.score));
   $('clear-tab').hidden = !importedTab;
   $('import-tab').hidden = !importedTab && !showMelody;
-  $('import-tab-inline').hidden = Boolean(importedTab || showMelody);
+  $('tab-options').hidden = Boolean(importedTab || showMelody);
   $('phrase-heading').hidden = !showMelody;
-  $('phrase-heading').parentElement.hidden = !showMelody && (importedTab?.tracks?.length ?? 0) < 2;
+  $('phrase-heading').parentElement.hidden = !showMelody && !importedTab?.score;
   $('score-track-control').hidden = (importedTab?.tracks?.length ?? 0) < 2;
   $('score').hidden = !importedTab?.score;
   const textTab = $('tab');
@@ -568,13 +569,15 @@ function renderTab() {
   textTab.textContent = importedTab?.text ?? (showMelody ? tabText(melodyTab) : '');
   $('play-tab').disabled = !showMelody;
   const status = $('tab-status');
-  status.textContent = tabMessage || importedTab?.name || '';
+  status.textContent = tabMessage;
   status.hidden = !status.textContent;
+  $('clear-tab').title = importedTab ? `Close ${importedTab.name}` : 'Close imported tab';
   renderSources();
 }
 
 function clearTab() {
   tabRevision++;
+  tabFollow.setScore();
   importedTab?.api?.destroy();
   importedTab = null;
   tabMessage = '';
@@ -601,6 +604,14 @@ async function importTab(file) {
       settings.core.useWorkers = false;
       settings.core.fontDirectory = '/vendor/font/';
       settings.importer.maxDecodingBufferSize = 24 * 1024 * 1024;
+      settings.player.playerMode = alphaTab.PlayerMode.EnabledExternalMedia;
+      settings.player.scrollElement = $('score');
+      settings.player.enableUserInteraction = false;
+      settings.player.scrollMode = alphaTab.ScrollMode.OffScreen;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        settings.player.nativeBrowserSmoothScroll = false;
+        settings.player.scrollSpeed = 0;
+      }
       const score = alphaTab.importer.ScoreLoader.loadScoreFromBytes(bytes, settings);
       const tracks = score.tracks.filter(track => track.staves.some(staff => staff.isStringed));
       if (!tracks.length) throw new Error('This file has no guitar or other fretted instrument track.');
@@ -619,6 +630,7 @@ async function importTab(file) {
       next = { name: file.name, score, tracks, settings, alphaTab };
     }
     if (revision !== tabRevision) return;
+    tabFollow.setScore();
     importedTab?.api?.destroy();
     $('score').replaceChildren();
     importedTab = next;
@@ -627,6 +639,7 @@ async function importTab(file) {
     if (next.score) {
       options($('score-track'), next.tracks.map(track => [track.index, track.name || `Track ${track.index + 1}`]));
       next.api = new next.alphaTab.AlphaTabApi($('score'), next.settings);
+      tabFollow.setScore(next.api, next.score, `${file.name}:${file.size}`);
       next.api.error.on(() => {
         if (importedTab !== next) return;
         tabMessage = 'This score could not be displayed.';
@@ -923,6 +936,7 @@ function showWorkspaceTab(tab, remember = true) {
   }
   if (tab.id !== 'tab-play') closeSearch();
   currentView = tab.id;
+  tabFollow.refresh();
   if (remember) saveWorkspace();
 }
 
@@ -1035,7 +1049,7 @@ $('tab-file').addEventListener('change', () => {
 $('clear-tab').addEventListener('click', () => {
   clearTab();
   renderTab();
-  ($('import-tab-inline').hidden ? $('import-tab') : $('import-tab-inline')).focus();
+  ($('tab-options').hidden ? $('import-tab') : $('import-tab-inline')).focus();
 });
 $('score-track').addEventListener('change', () => {
   if (importedTab?.api) importedTab.api.renderScore(importedTab.score, [Number($('score-track').value)]);
@@ -1075,7 +1089,7 @@ $('audio-file').addEventListener('change', async () => {
   render();
 });
 
-const videoPlayer = setupVideoPlayer(readApi, renderSources, () => showWorkspaceTab($('tab-play')), videoCountIn, recorder?.onVideoRewind);
+const videoPlayer = setupVideoPlayer(readApi, renderSources, () => showWorkspaceTab($('tab-play')), videoCountIn, recorder?.onVideoRewind, tabFollow.refresh);
 const updateMetronomeTempo = setupMetronome();
 showWorkspaceTab(workspaceTabs.find(tab => tab.id === currentView) ?? $('tab-play'), false);
 loadSong(Array.from(recentSongs.values()).at(-1)?.song ?? SONGS[0], { keepView: true });

@@ -11,6 +11,7 @@ export const assets = new Map([
   ['/search.js', ['search.js', 'text/javascript']],
   ['/youtube.js', ['youtube.js', 'text/javascript']],
   ['/video-player.js', ['video-player.js', 'text/javascript']],
+  ['/tab-follow.js', ['tab-follow.js', 'text/javascript']],
   ['/audio-analysis.js', ['audio-analysis.js', 'text/javascript']],
   ['/audio-recorder.js', ['audio-recorder.js', 'text/javascript']],
   ['/icons.woff2', ['icons.woff2', 'font/woff2']],

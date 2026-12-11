@@ -32,7 +32,7 @@
         <p class="visually-hidden" id="search-status" role="status"></p>
       </div>
     </header>
-    <div id="play-view" class="play-view" role="tabpanel" aria-labelledby="tab-play" tabindex="0">
+    <div id="play-view" class="play-view" role="tabpanel" aria-labelledby="tab-play" tabindex="-1">
       <section class="workbench" aria-labelledby="fret-title">
         <div class="track-row">
           <div class="track-art" aria-hidden="true">
@@ -161,9 +161,9 @@
           </div>
           <div id="video-frame" class="video-frame" hidden></div>
           <div id="video-transport" class="video-transport" role="group" aria-label="Video practice range" hidden>
-            <label class="video-time"><span>Start</span><input id="video-start" type="text" maxlength="12" placeholder="0:00" autocomplete="off" spellcheck="false"></label>
-            <label class="video-time"><span>End</span><input id="video-end" type="text" maxlength="12" placeholder="Full video" autocomplete="off" spellcheck="false"></label>
             <button id="video-run" type="button" class="icon-button" aria-label="Play video with count-in" aria-keyshortcuts="Space" title="Play with four-beat count-in (Space)"><span class="transport-icon" aria-hidden="true"></span></button>
+            <label class="video-time"><span>Start</span><input id="video-start" type="text" maxlength="12" placeholder="0:00" autocomplete="off" spellcheck="false"></label>
+            <label class="video-time"><span>End</span><input id="video-end" type="text" maxlength="12" placeholder="—" autocomplete="off" spellcheck="false"></label>
             <kbd id="video-key" aria-hidden="true">Space</kbd>
             <output id="video-count" class="video-count" aria-label="Count-in beat" aria-live="off" hidden></output>
           </div>
@@ -186,24 +186,26 @@
                 <button type="button" id="play-tab" class="icon-button" aria-label="Play melody tab" title="Play melody tab"><span class="icon" aria-hidden="true">play_arrow</span></button>
               </div>
               <label class="control" id="score-track-control" hidden><span class="visually-hidden">Tab track</span><select id="score-track"></select></label>
+              <div id="tab-follow-tools" class="tab-follow-tools" hidden>
+                <button id="tab-follow" class="tab-button" type="button" aria-pressed="true">Follow video</button>
+                <label class="video-time" title="Video time of the first note in the tab"><span>Tab starts</span><input id="tab-offset" type="text" maxlength="12" placeholder="0:00" autocomplete="off" spellcheck="false"></label>
+                <button id="tab-mark-start" class="icon-button" type="button" aria-label="Align the tab to the current video time" title="Set tab start to the current video time"><span class="anchor-icon" aria-hidden="true"></span></button>
+              </div>
             </div>
             <div>
               <div class="practice-content">
                 <pre id="tab" class="tab" tabindex="0" aria-label="Guitar tablature" hidden></pre>
-                <div id="score" class="score" aria-label="Guitar tablature" hidden></div>
+                <div id="score" class="score" tabindex="0" aria-label="Scrollable guitar tablature" hidden></div>
               </div>
-              <a id="tab-link" class="song-tab-link" target="_blank" rel="noopener noreferrer" hidden>
-                <span><strong id="tab-link-label"></strong><small id="tab-link-source"></small></span>
-                <span class="icon" aria-hidden="true">arrow_outward</span>
-              </a>
-              <button id="import-tab-inline" class="tab-import-option" type="button" title="Open a Guitar Pro, MusicXML, or text tab">
-                <span class="icon" aria-hidden="true">folder_open</span> Import a tab file
-              </button>
+              <div id="tab-options" class="tab-options">
+                <button id="import-tab-inline" class="tab-button" type="button" title="Open a Guitar Pro, MusicXML, or text tab"><span class="icon" aria-hidden="true">folder_open</span> Import tab</button>
+                <a id="tab-link" class="tab-button" target="_blank" rel="noopener noreferrer" hidden><span id="tab-link-label"></span><span class="icon" aria-hidden="true">arrow_outward</span></a>
+              </div>
               <p id="tab-status" class="card-footnote" role="status" hidden></p>
             </div>
           </section>
 
-          <section class="practice-panel" aria-labelledby="chord-title">
+          <section class="practice-panel" id="chord-panel" aria-labelledby="chord-title">
             <div class="panel-top">
               <h2 id="chord-title">Chords</h2>
               <a id="chord-link" class="icon-button" target="_blank" rel="noopener noreferrer" aria-label="Open chord chart" title="Open chord chart"><span class="icon" aria-hidden="true">arrow_outward</span></a>
