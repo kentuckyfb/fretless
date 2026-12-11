@@ -6,12 +6,10 @@ import { SONGS } from './songs.js';
 import { normalizeSearch, rankRecordings } from './search.js';
 import { setupAudioRecorder } from './audio-recorder.js';
 import { setupVideoPlayer } from './video-player.js';
-import { setupTabFollow } from './tab-follow.js';
 import { youtubeWatch } from './youtube.js';
-import { readPreference, writePreference, songTabFile } from './preferences.js';
+import { readPreference, writePreference } from './preferences.js';
 
 const $ = id => document.getElementById(id);
-const tabFollow = setupTabFollow(() => videoPlayer.clock());
 const make = (tag, className, text) => {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -32,7 +30,11 @@ const recentSongs = new Map();
 const songKey = song => song.id ?? song.mbid ?? song.trackId ?? song.isrc ?? normalizeSearch(song.title + ' ' + song.artist);
 for (const entry of Array.isArray(savedWorkspace.recent) ? savedWorkspace.recent.slice(0, 8).reverse() : []) {
   const song = builtinSongs.get(entry?.song?.id) ?? entry?.song;
-  if (typeof song?.title === 'string' && typeof song.artist === 'string') recentSongs.set(songKey(song), { ...entry, song });
+  if (typeof song?.title === 'string' && typeof song.artist === 'string') {
+    const profile = { ...entry };
+    delete profile.tabProvider;
+    recentSongs.set(songKey(song), { ...profile, song });
+  }
 }
 const validIndex = (value, count) => Number.isInteger(value) && value >= 0 && value < count;
 const state = {
@@ -43,7 +45,7 @@ const state = {
   sound: savedWorkspace.sound !== false,
   metronomeArmed: savedWorkspace.metronomeArmed === true, customBpm: null,
   selectedChord: null, section: '', keyStatus: '', manualKey: false,
-  keyProvider: 0, tabProvider: 0, chordProvider: 0,
+  keyProvider: 0, chordProvider: 0,
 };
 let currentView = savedWorkspace.view;
 let searchRevision = 0;
@@ -62,10 +64,6 @@ let master;
 let playback = 0;
 let timers = [];
 let voices = new Set();
-let melodyTab = [];
-let importedTab = null;
-let tabMessage = '';
-let tabRevision = 0;
 const fretCells = [];
 let liveNotes = [];
 let liveMarkers = [];
@@ -103,10 +101,10 @@ function showLiveNotes(notes, message = '') {
 }
 
 function saveWorkspace() {
-  const { song, root, scale, manualKey, keyProvider, tabProvider, chordProvider, section, customBpm } = state;
+  const { song, root, scale, manualKey, keyProvider, chordProvider, section, customBpm } = state;
   const key = songKey(song);
   recentSongs.delete(key);
-  recentSongs.set(key, { song, root, scale, manualKey, keyProvider, tabProvider, chordProvider, section, customBpm });
+  recentSongs.set(key, { song, root, scale, manualKey, keyProvider, chordProvider, section, customBpm });
   if (recentSongs.size > 8) recentSongs.delete(recentSongs.keys().next().value);
   const recent = Array.from(recentSongs.values()).reverse().map(entry => ({
     ...entry, song: builtinSongs.has(entry.song.id) ? { id: entry.song.id } : entry.song,
@@ -364,19 +362,17 @@ async function play(notes, step = 0.32, length = 0.48, volume = 0.17) {
 const keyName = (root, mode) => `${rootName(root, mode)} ${mode === 'minor' ? 'minor' : 'major'}`;
 const keySummary = source => [keyName(source.root, source.mode), source.bpm && `${source.bpm} BPM`].filter(Boolean).join(' · ');
 
-function publishedSources(kind) {
+function publishedChordSources() {
   const song = state.song;
-  const verified = kind === 'tab' ? song.tabSources : song.chordSources;
+  const verified = song.chordSources;
   if (verified?.length) return verified;
-  const knownUrl = kind === 'tab' ? song.tab : song.chart;
-  if (knownUrl) return [{ label: 'Songsterr', url: knownUrl, sections: kind === 'chord' ? song.sections : undefined, note: kind === 'chord' ? song.note : undefined }];
-  if (song.melody) return kind === 'chord' ? [{ label: 'Built-in arrangement', sections: song.sections }] : [];
+  if (song.chart) return [{ label: 'Songsterr', url: song.chart, sections: song.sections, note: song.note }];
+  if (song.sections) return [{ label: 'Built-in arrangement', sections: song.sections, note: song.note }];
   const query = [song.title, song.artist].filter(Boolean).join(' ');
-  const search = kind === 'tab' ? `https://www.songsterr.com/?${new URLSearchParams({ pattern: query, inst: 'guitar' })}`
-    : `https://www.ultimate-guitar.com/search.php?${new URLSearchParams({ search_type: 'title', value: query, type: '300' })}`;
-  const webQuery = `${query} guitar ${kind === 'tab' ? 'tablature' : 'chords'}`;
+  const search = `https://www.ultimate-guitar.com/search.php?${new URLSearchParams({ search_type: 'title', value: query, type: '300' })}`;
+  const webQuery = `${query} guitar chords`;
   return [
-    { label: kind === 'tab' ? 'Songsterr search' : 'Ultimate Guitar search', url: search, search: true },
+    { label: 'Ultimate Guitar search', url: search, search: true },
     { label: 'Google search', url: `https://www.google.com/search?${new URLSearchParams({ q: webQuery })}`, search: true },
   ];
 }
@@ -399,8 +395,7 @@ function renderSources() {
   const song = state.song;
   const recording = song.catalog ?? { label: 'Built-in arrangement' };
   const keys = song.keySources ?? (song.root != null ? [{ label: 'Built-in arrangement', root: song.root, mode: song.mode, bpm: song.bpm }] : []);
-  const tabs = publishedSources('tab');
-  const chords = publishedSources('chord');
+  const chords = publishedChordSources();
   const video = videoPlayer.source();
   const originalVideo = videoPlayer.recording();
   const lesson = song.videoLesson;
@@ -409,7 +404,6 @@ function renderSources() {
     ['Cover art', song.artworkUrl ? [{ label: 'Deezer', url: song.artworkUrl }] : []],
     ['Key and tempo', keys.map(source => ({ ...source, note: [keySummary(source), source.note].filter(Boolean).join(' · ') }))],
     ['Video', [video, originalVideo?.id !== video?.id ? originalVideo : null, lesson && lesson.id !== video?.id ? { label: lesson.label, url: youtubeWatch(lesson.id) } : null].filter(Boolean)],
-    ['Tab', importedTab ? [{ label: importedTab.name, note: 'Local file' }, ...tabs] : song.melody ? [{ label: 'Built-in melody arrangement' }] : tabs],
     ['Chords', chords],
   ];
   $('sources-list').replaceChildren(...groups.flatMap(([heading, sources]) => {
@@ -528,150 +522,6 @@ function updateLink(kind, source) {
   else link.removeAttribute('href');
 }
 
-function tabText(notes) {
-  const strings = tuningNotes(state.tuning);
-  const width = Math.min(notes.length, 10);
-  const lines = [];
-  for (let index = 0; index < notes.length; index += width) {
-    const part = notes.slice(index, index + width);
-    lines.push(strings.map((name, string) => `${name.padEnd(2)}|` + part.map(note => note?.string === string ? `${note.fret}`.padStart(2, '-').padEnd(3, '-') : '---').join('') + '|').join('\n'));
-  }
-  return lines.join('\n\n');
-}
-
-function renderTab() {
-  const song = state.song;
-  const sources = publishedSources('tab');
-  const source = sources[state.tabProvider];
-  const showMelody = Boolean(!importedTab && song.melody);
-  melodyTab = showMelody ? placeMelody(song.melody, state.tuning) : [];
-  renderProvider('tab', sources, state.tabProvider);
-  updateLink('tab', source);
-  if (source?.url) {
-    const action = source.search ? 'Find song tabs' : source.tutorial ? 'Open guitar tutorial' : 'Open song tab';
-    $('tab-link-label').textContent = source.search || source.tutorial ? action : source.label;
-    const label = `${action} for ${song.title} · ${source.label}`;
-    $('tab-link').title = [label, source.note].filter(Boolean).join(' · ');
-    $('tab-link').setAttribute('aria-label', label);
-  }
-  $('tab-panel').classList.toggle('full-score', Boolean(importedTab?.score));
-  $('clear-tab').hidden = !importedTab;
-  $('import-tab').hidden = !importedTab && !showMelody;
-  $('tab-options').hidden = Boolean(importedTab || showMelody);
-  $('tab-empty-help').hidden = $('tab-options').hidden || Boolean(tabMessage);
-  $('tab-empty-help').textContent = source?.label === 'Songsterr' && !source.search
-    ? 'Import a Guitar Pro file from Songsterr to view this tab here.' : 'Import a Guitar Pro, MusicXML, or text tab to view it here.';
-  $('phrase-heading').hidden = !showMelody;
-  $('phrase-heading').parentElement.hidden = !showMelody && !importedTab?.score;
-  $('score-track-control').hidden = (importedTab?.tracks?.length ?? 0) < 2;
-  $('score').hidden = !importedTab?.score;
-  const textTab = $('tab');
-  textTab.hidden = !showMelody && !importedTab?.text;
-  textTab.textContent = importedTab?.text ?? (showMelody ? tabText(melodyTab) : '');
-  $('play-tab').disabled = !showMelody;
-  const status = $('tab-status');
-  status.textContent = tabMessage;
-  status.hidden = !status.textContent;
-  $('clear-tab').title = importedTab ? `Remove ${importedTab.name} from Fretless` : 'Remove imported tab';
-  renderSources();
-}
-
-function clearTab() {
-  tabRevision++;
-  tabFollow.setScore();
-  importedTab?.api?.destroy();
-  importedTab = null;
-  tabMessage = '';
-  $('score').replaceChildren();
-}
-
-async function importTab(file, { remember = true } = {}) {
-  const key = songKey(state.song);
-  const revision = ++tabRevision;
-  stopPlayback();
-  tabMessage = 'Opening tab…';
-  renderTab();
-  let next;
-  try {
-    if (file.size > 10 * 1024 * 1024) throw new Error('Choose a tab file smaller than 10 MB.');
-    if (/\.(txt|tab)$/i.test(file.name)) {
-      const contents = await file.text();
-      if (!contents.trim() || contents.includes('\0')) throw new Error('This text tab is empty or unreadable.');
-      next = { name: file.name, text: contents };
-    } else {
-      const alphaTab = await import('/vendor/alphaTab.mjs');
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      if (revision !== tabRevision) return;
-      const settings = new alphaTab.Settings();
-      settings.core.useWorkers = false;
-      settings.core.fontDirectory = '/vendor/font/';
-      settings.importer.maxDecodingBufferSize = 24 * 1024 * 1024;
-      settings.player.playerMode = alphaTab.PlayerMode.EnabledExternalMedia;
-      settings.player.scrollElement = $('score');
-      settings.player.enableUserInteraction = false;
-      settings.player.scrollMode = alphaTab.ScrollMode.OffScreen;
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        settings.player.nativeBrowserSmoothScroll = false;
-        settings.player.scrollSpeed = 0;
-      }
-      const score = alphaTab.importer.ScoreLoader.loadScoreFromBytes(bytes, settings);
-      const tracks = score.tracks.filter(track => track.staves.some(staff => staff.isStringed));
-      if (!tracks.length) throw new Error('This file has no guitar or other fretted instrument track.');
-      for (const track of tracks) for (const staff of track.staves) {
-        if (!staff.isStringed) continue;
-        staff.showTablature = true;
-        staff.showStandardNotation = false;
-      }
-      const resources = settings.display.resources;
-      resources.mainGlyphColor = new alphaTab.model.Color(239, 240, 246);
-      resources.scoreInfoColor = resources.mainGlyphColor;
-      resources.secondaryGlyphColor = new alphaTab.model.Color(169, 176, 194);
-      resources.staffLineColor = new alphaTab.model.Color(112, 120, 144);
-      resources.barSeparatorColor = resources.staffLineColor;
-      resources.barNumberColor = resources.secondaryGlyphColor;
-      next = { name: file.name, score, tracks, settings, alphaTab };
-    }
-    if (revision !== tabRevision) return;
-    tabFollow.setScore();
-    importedTab?.api?.destroy();
-    $('score').replaceChildren();
-    importedTab = next;
-    tabMessage = '';
-    renderTab();
-    if (next.score) {
-      options($('score-track'), next.tracks.map(track => [track.index, track.name || `Track ${track.index + 1}`]));
-      next.api = new next.alphaTab.AlphaTabApi($('score'), next.settings);
-      tabFollow.setScore(next.api, next.score, `${file.name}:${file.size}`);
-      next.api.error.on(() => {
-        if (importedTab !== next) return;
-        tabMessage = 'This score could not be displayed.';
-        renderTab();
-      });
-      next.api.renderScore(next.score, [next.tracks[0].index]);
-    }
-    if (remember) {
-      await songTabFile(key, file).catch(() => {
-        if (revision !== tabRevision || tabMessage) return;
-        tabMessage = 'Tab open for this session. Browser storage is unavailable.';
-        renderTab();
-      });
-    }
-  } catch (error) {
-    if (revision !== tabRevision) return;
-    if (importedTab === next) clearTab();
-    tabMessage = error.message.startsWith('This ') || error.message.startsWith('Choose ')
-      ? error.message : 'Could not open this tab. Try a Guitar Pro, MusicXML, or text tab file.';
-    renderTab();
-  }
-}
-
-async function restoreTab(song) {
-  if (importedTab || tabMessage) return;
-  const revision = tabRevision;
-  const file = await songTabFile(songKey(song)).catch(() => null);
-  if (revision === tabRevision && song === state.song && file instanceof File) importTab(file, { remember: false });
-}
-
 function chordDiagram(name, shape) {
   const fretted = shape.filter(fret => fret > 0);
   const start = fretted.length && Math.max(...fretted) > 4 ? Math.min(...fretted) : 1;
@@ -703,7 +553,7 @@ function chordDiagram(name, shape) {
 
 function renderChords() {
   const song = state.song;
-  const sources = publishedSources('chord');
+  const sources = publishedChordSources();
   const source = sources[state.chordProvider];
   const sections = Object.entries(source?.sections ?? {});
   const sectionName = sections.some(([name]) => name === state.section) ? state.section : sections[0]?.[0];
@@ -738,7 +588,6 @@ function render() {
   $('tuning').value = state.tuning;
   renderTrack();
   renderBoard();
-  renderTab();
   renderChords();
   saveWorkspace();
 }
@@ -777,7 +626,6 @@ async function loadSong(song, { keepView = false } = {}) {
   $('audio-status').textContent = '';
   const revision = ++keyRevision;
   stopPlayback();
-  if (state.song !== song) clearTab();
   const recording = song.isrc || song.mbid ? {
     ...(song.isrc ? { isrc: song.isrc } : {}), ...(song.mbid ? { mbid: song.mbid } : {}),
   } : song.trackId ? { track: song.trackId } : null;
@@ -795,14 +643,10 @@ async function loadSong(song, { keepView = false } = {}) {
     customBpm: Number.isFinite(profile?.customBpm) ? profile.customBpm : null,
     keyStatus: lookup && !profile?.manualKey ? 'Looking up key and tempo…' : song.keyStatus ?? '',
   });
-  for (const kind of ['tab', 'chord']) {
-    const name = `${kind}Provider`;
-    state[name] = validIndex(profile?.[name], publishedSources(kind).length) ? profile[name] : 0;
-  }
+  state.chordProvider = validIndex(profile?.chordProvider, publishedChordSources().length) ? profile.chordProvider : 0;
   $('query').value = '';
   closeSearch();
   render();
-  restoreTab(song);
   if (!lookup) return;
   try {
     const details = await readApi(`/api/key?${new URLSearchParams(recording)}`);
@@ -956,7 +800,6 @@ function showWorkspaceTab(tab, remember = true) {
   }
   if (tab.id !== 'tab-play') closeSearch();
   currentView = tab.id;
-  tabFollow.refresh();
   if (remember) saveWorkspace();
 }
 
@@ -1010,11 +853,6 @@ $('key-provider').addEventListener('change', () => {
   Object.assign(state, { root: key.root, scale: key.mode, manualKey: false, keyStatus: '' });
   render();
 });
-$('tab-provider').addEventListener('change', () => {
-  state.tabProvider = Number($('tab-provider').value);
-  renderTab();
-  saveWorkspace();
-});
 $('chord-provider').addEventListener('change', () => {
   stopPlayback();
   Object.assign(state, { chordProvider: Number($('chord-provider').value), section: '', selectedChord: null });
@@ -1058,31 +896,6 @@ $('play-scale').addEventListener('click', () => {
   const melody = [...SCALES[state.scale].intervals, 12].map(interval => start + interval);
   play(placeMelody(melody, state.tuning, ranges[state.range][0] + 2), 0.25, 0.38);
 });
-$('play-tab').addEventListener('click', () => play(melodyTab, 0.33, 0.46));
-$('import-tab').addEventListener('click', () => $('tab-file').click());
-$('import-tab-inline').addEventListener('click', () => $('tab-file').click());
-$('tab-file').addEventListener('change', () => {
-  const file = $('tab-file').files[0];
-  $('tab-file').value = '';
-  if (file) importTab(file);
-});
-$('clear-tab').addEventListener('click', async () => {
-  const key = songKey(state.song);
-  clearTab();
-  renderTab();
-  ($('tab-options').hidden ? $('import-tab') : $('import-tab-inline')).focus();
-  const revision = tabRevision;
-  try {
-    await songTabFile(key, null);
-  } catch {
-    if (revision !== tabRevision) return;
-    tabMessage = 'Could not remove the saved tab from browser storage.';
-    renderTab();
-  }
-});
-$('score-track').addEventListener('change', () => {
-  if (importedTab?.api) importedTab.api.renderScore(importedTab.score, [Number($('score-track').value)]);
-});
 
 $('audio-file').addEventListener('change', async () => {
   const file = $('audio-file').files[0];
@@ -1118,7 +931,7 @@ $('audio-file').addEventListener('change', async () => {
   render();
 });
 
-const videoPlayer = setupVideoPlayer(readApi, renderSources, () => showWorkspaceTab($('tab-play')), videoCountIn, recorder?.onVideoRewind, tabFollow.refresh);
+const videoPlayer = setupVideoPlayer(readApi, renderSources, () => showWorkspaceTab($('tab-play')), videoCountIn, recorder?.onVideoRewind);
 const updateMetronomeTempo = setupMetronome();
 showWorkspaceTab(workspaceTabs.find(tab => tab.id === currentView) ?? $('tab-play'), false);
 loadSong(Array.from(recentSongs.values()).at(-1)?.song ?? SONGS[0], { keepView: true });

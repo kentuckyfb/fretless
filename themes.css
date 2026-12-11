@@ -86,7 +86,7 @@
 
   .workspace, .workspace-header, .workbench, .tempo-pod,
   .recorder-panel, .tuner, .tuner-options, .settings-group, .settings-disclosure,
-  .practice-grid, .video-panel {
+  #chord-panel, .video-panel {
     border-color: var(--theme-edge);
     border-radius: var(--theme-radius);
     background: var(--theme-panel);
@@ -135,7 +135,7 @@
   .tuner-ticks { stroke: var(--muted); }
   #tuner-note { text-shadow: 0 0 13px color-mix(in srgb, var(--accent) 35%, transparent); }
   .tuner[data-locked] #tuner-note { text-shadow: 0 0 13px color-mix(in srgb, var(--chord) 35%, transparent); }
-  #connect-input-label, #record-folder-name, .tab, .score { border-color: var(--line); }
+  #connect-input-label, #record-folder-name { border-color: var(--line); }
 
   .control select:hover, .recorder-panel .icon-button:hover, .audio-connect:hover,
   .tuner-strings button:hover, .chord-card:hover, .video-form > .icon-button:hover {
@@ -187,7 +187,7 @@
     background: var(--screen-face);
   }
   .track-row, .workbench-toolbar, .fret-bottom,
-  .recorder-panel, .practice-grid, .video-panel, .settings-group, .settings-disclosure {
+  .recorder-panel, #chord-panel, .video-panel, .settings-group, .settings-disclosure {
     border: 0;
     background: transparent;
     box-shadow: none;

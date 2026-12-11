@@ -57,7 +57,7 @@
             <button id="live-guitar" type="button" class="icon-button" aria-label="Live guitar notes" aria-pressed="false" title="Show live guitar notes">
               <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8v4m3-7v10m4-13v16m4-13v10m3-7v4"/></svg>
             </button>
-            <button id="video-toggle" type="button" class="icon-button" aria-label="Show video" aria-controls="video-panel" aria-expanded="false" title="Show video"><span class="video-icon" aria-hidden="true"></span></button>
+            <button id="video-toggle" type="button" class="icon-button" aria-label="Hide video" aria-controls="video-panel" aria-expanded="true" title="Hide video"><span class="video-icon" aria-hidden="true"></span></button>
           </div>
         </div>
 
@@ -153,7 +153,7 @@
       </section>
 
       <div class="study-grid">
-        <section id="video-panel" class="video-panel" aria-labelledby="video-title" hidden>
+        <section id="video-panel" class="video-panel" aria-labelledby="video-title">
           <div class="panel-top">
             <div class="video-heading"><h2 id="video-title">Video</h2><span id="video-version" class="video-version" hidden></span></div>
             <div class="video-actions">
@@ -182,59 +182,22 @@
           <p id="video-status" class="card-footnote" role="status" hidden></p>
         </section>
 
-        <div class="practice-grid">
-          <section class="practice-panel" id="tab-panel" aria-labelledby="tab-title">
-            <div class="panel-top">
-              <h2 id="tab-title">Song tab</h2>
-              <div class="tab-actions">
-                <button type="button" id="clear-tab" class="icon-button" aria-label="Remove imported tab from Fretless" title="Remove imported tab" hidden><span class="icon" aria-hidden="true">close</span></button>
-                <button type="button" id="import-tab" class="icon-button" aria-label="Open tab file" title="Open tab file"><span class="icon" aria-hidden="true">folder_open</span></button>
-                <input id="tab-file" type="file" accept=".txt,.tab,.gp,.gp3,.gp4,.gp5,.gpx,.gp7,.gp8,.musicxml,.mxl,.xml" hidden>
-              </div>
+        <section class="practice-panel" id="chord-panel" aria-labelledby="chord-title">
+          <div class="panel-top">
+            <h2 id="chord-title">Chords</h2>
+            <label id="chord-head" class="control"><span class="visually-hidden">Chord section</span><select id="chord-section"></select></label>
+            <a id="chord-link" class="icon-button" target="_blank" rel="noopener noreferrer" aria-label="Open chord chart" title="Open chord chart"><span class="icon" aria-hidden="true">arrow_outward</span></a>
+          </div>
+          <div>
+            <div class="practice-content chord-content">
+              <p id="chord-context" class="muted" hidden>Chords in this key</p>
+              <div id="chords" class="chord-list" aria-label="Chord shapes"></div>
+              <p id="progression" class="progression"></p>
+              <p id="chord-description" class="muted" hidden>See the chord chart.</p>
             </div>
-            <div class="practice-tools">
-              <div class="practice-heading" id="phrase-heading" hidden>
-                <h3>Melody arrangement</h3>
-                <button type="button" id="play-tab" class="icon-button" aria-label="Play melody tab" title="Play melody tab"><span class="icon" aria-hidden="true">play_arrow</span></button>
-              </div>
-              <label class="control" id="score-track-control" hidden><span class="visually-hidden">Tab track</span><select id="score-track"></select></label>
-              <div id="tab-follow-tools" class="tab-follow-tools" hidden>
-                <button id="tab-follow" class="tab-button" type="button" aria-pressed="true">Follow video</button>
-                <label class="video-time" title="Video time of the first note in the tab"><span>Tab starts</span><input id="tab-offset" type="text" maxlength="12" placeholder="0:00" autocomplete="off" spellcheck="false"></label>
-                <button id="tab-mark-start" class="icon-button" type="button" aria-label="Align the tab to the current video time" title="Set tab start to the current video time"><span class="anchor-icon" aria-hidden="true"></span></button>
-              </div>
-            </div>
-            <div>
-              <div class="practice-content">
-                <pre id="tab" class="tab" tabindex="0" aria-label="Guitar tablature" hidden></pre>
-                <div id="score" class="score" tabindex="0" aria-label="Scrollable guitar tablature" hidden></div>
-              </div>
-              <div id="tab-options" class="tab-options">
-                <button id="import-tab-inline" class="tab-button" type="button" title="Open a Guitar Pro, MusicXML, or text tab"><span class="icon" aria-hidden="true">folder_open</span> Import tab</button>
-                <a id="tab-link" class="tab-button" target="_blank" rel="noopener noreferrer" hidden><span id="tab-link-label"></span><span class="icon" aria-hidden="true">arrow_outward</span></a>
-              </div>
-              <p id="tab-empty-help" class="card-footnote" hidden></p>
-              <p id="tab-status" class="card-footnote" role="status" hidden></p>
-            </div>
-          </section>
-
-          <section class="practice-panel" id="chord-panel" aria-labelledby="chord-title">
-            <div class="panel-top">
-              <h2 id="chord-title">Chords</h2>
-              <label id="chord-head" class="control"><span class="visually-hidden">Chord section</span><select id="chord-section"></select></label>
-              <a id="chord-link" class="icon-button" target="_blank" rel="noopener noreferrer" aria-label="Open chord chart" title="Open chord chart"><span class="icon" aria-hidden="true">arrow_outward</span></a>
-            </div>
-            <div>
-              <div class="practice-content chord-content">
-                <p id="chord-context" class="muted" hidden>Chords in this key</p>
-                <div id="chords" class="chord-list" aria-label="Chord shapes"></div>
-                <p id="progression" class="progression"></p>
-                <p id="chord-description" class="muted" hidden>See the chord chart.</p>
-              </div>
-              <p class="card-footnote" id="chord-note" hidden></p>
-            </div>
-          </section>
-        </div>
+            <p class="card-footnote" id="chord-note" hidden></p>
+          </div>
+        </section>
       </div>
     </div>
 
@@ -304,7 +267,6 @@
         <h3 id="settings-song">Song sources</h3>
         <div class="source-preferences">
           <label id="key-provider-control" class="control source-control" hidden><span>Key</span><select id="key-provider"></select></label>
-          <label class="control source-control" id="tab-provider-control" hidden><span>Tab</span><select id="tab-provider"></select></label>
           <label class="control source-control" id="chord-provider-control" hidden><span>Chords</span><select id="chord-provider"></select></label>
         </div>
         <div class="source-actions">

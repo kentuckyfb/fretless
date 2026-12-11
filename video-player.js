@@ -21,7 +21,7 @@ function loadPlayer() {
   return playerApi;
 }
 
-export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, onPracticeStop, onReadyChanged) {
+export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, onPracticeStop) {
   const toggle = document.getElementById('video-toggle');
   const panel = document.getElementById('video-panel');
   const frame = document.getElementById('video-frame');
@@ -228,7 +228,6 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
   }
 
   function releasePlayer() {
-    const wasReady = ready;
     stopTransport();
     clearInterval(audioTimer);
     ready = false;
@@ -239,7 +238,6 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
     activePlayer = null;
     frame.replaceChildren();
     frame.removeAttribute('aria-busy');
-    if (wasReady) onReadyChanged();
   }
 
   function showUnavailable() {
@@ -312,7 +310,6 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
           else readPlayerAudio();
           audioTimer = setInterval(readPlayerAudio, 300);
           transport.hidden = false;
-          onReadyChanged();
         },
         onStateChange: event => {
           if (token !== revision) return;
@@ -377,7 +374,7 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
     setExternal(null);
     setForm(false);
     const { trackId, mbid, isrc, title, artist } = song;
-    if ((!trackId && !mbid && !isrc) && (!artist || song.melody)) return showUnavailable();
+    if ((!trackId && !mbid && !isrc) && (!artist || song.id)) return showUnavailable();
     setMessage('Finding video…');
     const params = new URLSearchParams({ title, artist });
     if (trackId) params.set('track', trackId);
@@ -456,17 +453,9 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
   field.addEventListener('input', () => field.setCustomValidity(''));
 
   return {
-    clock() {
-      if (!ready) return null;
-      return {
-        id: source.id,
-        time: activePlayer.getCurrentTime(),
-        duration,
-        playing: activePlayer.getPlayerState() === 1,
-      };
-    },
     setSong(next) {
       if (song === next) return;
+      const reopen = !panel.hidden;
       close();
       song = next;
       let saved;
@@ -474,6 +463,7 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
       const id = saved ?? youtubeId(song.youtube);
       original = id ? video(id, saved ? 'YouTube · your link' : 'YouTube · official upload', saved ? 'Your link' : 'Recording') : null;
       source = null;
+      if (reopen) open();
     },
     source: () => source,
     recording: () => original,

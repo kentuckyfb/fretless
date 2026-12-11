@@ -109,7 +109,7 @@ body {
 .settings-group,
 .settings-disclosure,
 .video-panel,
-.practice-grid {
+#chord-panel {
   border: 1px solid var(--panel-edge);
   border-radius: var(--panel-radius);
   background: var(--panel);
@@ -339,9 +339,7 @@ body {
 #input-level::-webkit-meter-optimum-value { background: repeating-linear-gradient(90deg, #a5f67f 0 3px, #486747 3px 4px); }
 .audio-seek { --track-fill: linear-gradient(to right, var(--accent) var(--position, 0%), #46564e var(--position, 0%)); }
 
-.practice-grid { align-items: stretch; gap: 0; }
 .practice-panel { padding: 8px 12px 11px; border: 0; }
-#chord-panel { border-inline-start: 1px solid var(--line); }
 .practice-panel .panel-top {
   min-height: 36px;
   padding-inline: 2px;
@@ -359,7 +357,6 @@ body {
   color: var(--accent);
 }
 .practice-panel .panel-top .icon-button, .video-panel .panel-top .icon-button { border-radius: 50%; }
-.tab, .score { background: var(--board); border-color: var(--screen-edge); border-radius: 6px; }
 .video-frame { border-color: #737a82; border-radius: 3px; }
 .video-transport {
   display: grid;
@@ -523,17 +520,7 @@ body {
   .song-settings { grid-column: auto; }
 }
 
-@media (min-width: 1024px) {
-  .study-grid:has(.video-frame:not([hidden])):has(.full-score) :is(#tab-panel, #chord-panel) {
-    border: 1px solid var(--theme-edge, var(--panel-edge));
-    border-radius: var(--theme-radius, var(--panel-radius));
-    background: var(--theme-panel, var(--panel));
-    box-shadow: var(--bevel);
-  }
-}
-
 @media (max-width: 760px) {
-  #chord-panel { border-inline-start: 0; border-top: 1px solid var(--line); }
   .practice-panel .panel-top .icon-button { --icon-size: 36px; }
 }
 
