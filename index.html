@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="phosphor">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,6 @@
   <meta name="description" content="Find a song’s key, map it on the guitar fretboard, and practice with tabs and chord shapes.">
   <title>Fretless</title>
   <link rel="icon" href="data:,">
-  <script src="/theme.js"></script>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/retro.css">
   <link rel="stylesheet" href="/themes.css">
@@ -89,18 +88,15 @@
         </div>
       </section>
 
-      <section class="recorder-panel" aria-labelledby="record-title">
+      <section class="recorder-panel" aria-label="Recording controls">
         <div class="recorder-toolbar">
-          <div class="recorder-heading">
-            <h2 id="record-title">Recordings</h2>
-            <label id="recording-take" class="control take-player" hidden><span class="visually-hidden">Select take</span><select id="recorded-takes"></select></label>
-          </div>
           <div class="transport-buttons">
             <button type="button" id="record-toggle" class="icon-button record-button" aria-label="Start recording" title="Start recording"><span class="record-mark" aria-hidden="true"></span></button>
             <button type="button" id="take-play" class="icon-button" aria-label="Play take" title="Play take" disabled><span class="transport-icon" aria-hidden="true"></span></button>
             <span id="record-time" role="timer">0:00</span>
           </div>
           <div class="recorder-actions">
+            <label id="recording-take" class="control take-player" hidden><span class="visually-hidden">Select take</span><select id="recorded-takes"></select></label>
             <label class="icon-button recorder-file upload-button" title="Open backing track">
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 14V5l8-2v9M8 7l8-2"/><ellipse cx="5.5" cy="14" rx="2.5" ry="1.8"/><ellipse cx="13.5" cy="12" rx="2.5" ry="1.8"/></svg>
               <input type="file" accept="audio/*,.webm,.m4a,.ogg" id="open-backing" aria-label="Open backing track">
@@ -176,8 +172,6 @@
               </button>
               <input id="video-volume" type="range" class="audio-seek" min="0" max="100" value="100" aria-label="Video volume">
             </div>
-            <kbd id="video-key" aria-hidden="true">Space</kbd>
-            <output id="video-count" class="video-count" aria-label="Count-in beat" aria-live="off" hidden></output>
           </div>
           <p id="video-status" class="card-footnote" role="status" hidden></p>
         </section>
@@ -192,7 +186,7 @@
             <div class="practice-content chord-content">
               <p id="chord-context" class="muted" hidden>Chords in this key</p>
               <div id="chords" class="chord-list" aria-label="Chord shapes"></div>
-              <p id="progression" class="progression"></p>
+              <ol id="progression" class="progression" aria-label="Chord progression"></ol>
               <p id="chord-description" class="muted" hidden>See the chord chart.</p>
             </div>
             <p class="card-footnote" id="chord-note" hidden></p>
@@ -232,12 +226,6 @@
     <section id="board-settings" class="settings-view" role="tabpanel" aria-labelledby="tab-settings" tabindex="0" hidden>
       <section class="settings-group" aria-labelledby="settings-fretboard">
         <h3 id="settings-fretboard">Fretboard and display</h3>
-        <label class="control"><span>Theme</span><select id="app-theme">
-          <option value="phosphor">Phosphor Green</option>
-          <option value="pixel">Pixel Blue</option>
-          <option value="silver">Silver Studio</option>
-          <option value="minimal">Midnight Minimal</option>
-        </select></label>
         <label class="control"><span>Tuning</span><select id="tuning"></select></label>
         <label class="control"><span>Frets</span><select id="range"></select></label>
         <label class="control"><span>Labels</span><select id="board-labels"><option value="note">Note names</option><option value="degree">Scale degrees</option><option value="off">Hidden</option></select></label>

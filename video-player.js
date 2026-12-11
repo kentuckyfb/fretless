@@ -35,8 +35,6 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
   const startField = document.getElementById('video-start');
   const endField = document.getElementById('video-end');
   const run = document.getElementById('video-run');
-  const keyHint = document.getElementById('video-key');
-  const count = document.getElementById('video-count');
   const volumeInput = document.getElementById('video-volume');
   const muteButton = document.getElementById('video-mute');
   const playView = document.getElementById('play-view');
@@ -92,8 +90,9 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
   }
 
   function setVersion(label = '') {
-    version.textContent = label;
-    version.hidden = !label;
+    const visibleLabel = label === 'Lesson' ? '' : label;
+    version.textContent = visibleLabel;
+    version.hidden = !visibleLabel;
   }
 
   function renderTransport() {
@@ -101,8 +100,6 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
     const label = active ? 'Pause and return to start' : 'Play with four-beat count-in';
     run.title = label + ' (Space)';
     run.setAttribute('aria-label', label);
-    count.hidden = !cancelCount;
-    keyHint.hidden = Boolean(cancelCount);
   }
 
   function renderAudio() {
@@ -204,9 +201,7 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
     else activePlayer.cueVideoById({ videoId: source.id, startSeconds: start });
     seekAfterPause = false;
     active = true;
-    count.textContent = '';
     cancelCount = countIn(
-      beat => { count.textContent = beat + ' / 4'; },
       () => {
         cancelCount = undefined;
         renderTransport();

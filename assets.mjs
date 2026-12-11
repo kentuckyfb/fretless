@@ -3,7 +3,6 @@ export const assets = new Map([
   ['/styles.css', ['styles.css', 'text/css']],
   ['/retro.css', ['retro.css', 'text/css']],
   ['/themes.css', ['themes.css', 'text/css']],
-  ['/theme.js', ['theme.js', 'text/javascript']],
   ['/preferences.js', ['preferences.js', 'text/javascript']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/music.js', ['music.js', 'text/javascript']],

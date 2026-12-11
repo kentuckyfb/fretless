@@ -150,7 +150,7 @@ function scheduleClick(context, destination, time) {
   click.stop(time + 0.036);
 }
 
-function videoCountIn(onBeat, onComplete, onError) {
+function videoCountIn(onComplete, onError) {
   const bpm = $('metronome-bpm').valueAsNumber;
   const seconds = 60 / (Number.isFinite(bpm) && bpm > 0 ? bpm : 120);
   const timers = [];
@@ -174,7 +174,6 @@ function videoCountIn(onBeat, onComplete, onError) {
       for (let i = 0; i < 4; i++) {
         const time = start + i * seconds;
         scheduleClick(context, channel, time);
-        at(time, () => onBeat(i + 1));
       }
       at(start + 4 * seconds, () => {
         cancel();
@@ -532,12 +531,7 @@ function chordDiagram(name, shape) {
   for (const fret of shape) markers.append(make('span', '', fret === -1 ? '×' : fret === 0 ? '○' : ''));
   for (let row = 0; row < rows; row++) for (const fret of shape) grid.append(make('span', `chord-slot${fret === start + row ? ' on' : ''}`));
   const tile = button('chord-card', undefined, () => {
-    state.selectedChord = state.selectedChord === name ? null : name;
-    renderBoard();
-    for (const card of $('chords').children) card.setAttribute('aria-pressed', String(card.dataset.chord === state.selectedChord));
-    if (!state.selectedChord) return;
-    const tuning = TUNINGS[state.tuning].midi;
-    play(shape.flatMap((fret, i) => fret < 0 ? [] : [{ midi: tuning[5 - i] + fret, string: 5 - i, fret }]), 0.029, 0.62, 0.075);
+    selectChord(name, shape);
   });
   tile.dataset.chord = name;
   tile.setAttribute('aria-pressed', String(state.selectedChord === name));
@@ -549,6 +543,17 @@ function chordDiagram(name, shape) {
   position.setAttribute('aria-hidden', 'true');
   tile.append(make('strong', '', name), markers, grid, position);
   return tile;
+}
+
+function selectChord(name, shape) {
+  state.selectedChord = state.selectedChord === name ? null : name;
+  renderBoard();
+  document.querySelectorAll('#chords [data-chord], #progression [data-chord]').forEach(control => {
+    control.setAttribute('aria-pressed', String(control.dataset.chord === state.selectedChord));
+  });
+  if (!state.selectedChord) return;
+  const tuning = TUNINGS[state.tuning].midi;
+  play(shape.flatMap((fret, i) => fret < 0 ? [] : [{ midi: tuning[5 - i] + fret, string: 5 - i, fret }]), 0.029, 0.62, 0.075);
 }
 
 function renderChords() {
@@ -566,8 +571,20 @@ function renderChords() {
   $('chord-head').hidden = !sections.length;
   options($('chord-section'), sections.map(([name]) => [name, name]));
   $('chord-section').value = state.section;
-  $('progression').textContent = sections.length ? sequence.join(' · ') : '';
-  $('progression').hidden = !sections.length;
+  const progression = $('progression');
+  progression.hidden = !sections.length;
+  progression.replaceChildren(...(sections.length ? sequence : []).map((name, index) => {
+    const shape = chordShape(name, state.tuning);
+    const item = make('li', 'progression-item');
+    const step = button('progression-step', undefined, () => shape && selectChord(name, shape));
+    step.dataset.chord = name;
+    step.setAttribute('aria-label', `Play step ${index + 1}, ${name}`);
+    step.setAttribute('aria-pressed', String(state.selectedChord === name));
+    step.disabled = !shape;
+    step.append(make('span', 'progression-index', String(index + 1).padStart(2, '0')), make('strong', '', name));
+    item.append(step);
+    return item;
+  }));
   $('chord-context').hidden = Boolean(sections.length) || !sequence.length;
   $('chord-description').hidden = Boolean(sequence.length);
   $('chord-description').textContent = source?.note ?? 'Open the chord chart for this song.';

@@ -313,7 +313,7 @@ body {
 .tuner-strings { gap: 5px; }
 .tuner-strings button { min-height: 37px; border-radius: 16px; }
 #tuner-input-status { max-width: min(80%, 200px); }
-.tuner-options h2, .settings-group h3, .recorder-toolbar h2, .panel-top h2 { text-shadow: 0 1px #191c20; }
+.tuner-options h2, .settings-group h3, .panel-top h2 { text-shadow: 0 1px #191c20; }
 
 .recorder-panel {
   --record-color: #ffa59d;
@@ -360,7 +360,7 @@ body {
 .video-frame { border-color: #737a82; border-radius: 3px; }
 .video-transport {
   display: grid;
-  grid-template: 'run start end' 'audio audio hint' / 40px minmax(0, 1fr) minmax(0, 1fr);
+  grid-template: 'run start end' 'audio audio audio' / 40px minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: 7px;
   padding: 7px;
@@ -409,15 +409,19 @@ body {
 .video-time:has(input[aria-invalid='true']) { border-color: #ffa59d; }
 #video-run {
   grid-area: run;
-  --icon-size: 40px;
-  border: 1px solid color-mix(in srgb, var(--accent) 70%, var(--theme-edge, var(--screen-edge)));
+  --icon-size: 32px;
+  border: 1px solid var(--line);
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--board);
-  box-shadow: 0 0 0 2px var(--theme-panel, var(--panel)), 0 0 0 3px var(--theme-edge, var(--screen-edge)), inset 0 1px #ffffff75, inset 0 -2px 3px #0006;
+  background: var(--control);
+  color: var(--muted);
+  box-shadow: var(--bevel);
 }
-#video-run:hover { background: var(--accent); color: var(--board); filter: brightness(1.08); }
-#video-run[data-playing] { box-shadow: 0 0 0 2px var(--theme-panel, var(--panel)), 0 0 0 3px var(--accent), 0 0 10px color-mix(in srgb, var(--accent) 42%, transparent), inset 0 1px #ffffff75, inset 0 -2px 3px #0006; }
+#video-run:hover, #video-run[data-playing] {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  color: var(--accent);
+  box-shadow: var(--recess);
+}
 #video-run[data-playing] > .transport-icon { clip-path: none; width: 9px; height: 9px; }
 .video-audio {
   grid-area: audio;
@@ -437,38 +441,59 @@ body {
 #video-mute:hover, #video-mute[aria-pressed='true'] { color: var(--accent); }
 .video-sound-off, #video-mute[aria-pressed='true'] .video-sound-on { display: none; }
 #video-mute[aria-pressed='true'] .video-sound-off { display: initial; }
-#video-volume { width: 100%; min-width: 0; height: 32px; margin: 0; }
-#video-key, .video-count {
-  grid-area: hint;
-  justify-self: end;
-  min-height: 30px;
-  padding: 0 8px;
+#video-volume {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+#video-volume::-webkit-slider-runnable-track {
+  height: 5px;
   border: 1px solid var(--line);
-  border-bottom-width: 2px;
-  border-radius: 7px;
-  background: var(--control);
-  white-space: nowrap;
-  color: var(--muted);
-  font: 650 .65rem/1 var(--mono);
-  letter-spacing: .04em;
-  box-shadow: var(--bevel);
+  border-radius: 99px;
+  background: linear-gradient(to right, var(--accent) var(--position, 0%), var(--line) var(--position, 0%));
 }
-.video-count { color: var(--accent); }
+#video-volume::-moz-range-track {
+  height: 5px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: linear-gradient(to right, var(--accent) var(--position, 0%), var(--line) var(--position, 0%));
+}
+#video-volume::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  margin-top: -6px;
+  border: 1px solid #f1f3f4;
+  border-radius: 50%;
+  background: var(--silver);
+  box-shadow: inset 0 1px #ffffffb0, 0 1px 4px #0008;
+}
+#video-volume::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border: 1px solid #f1f3f4;
+  border-radius: 50%;
+  background: var(--silver);
+  box-shadow: inset 0 1px #ffffffb0, 0 1px 4px #0008;
+}
+#video-volume:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @container video (min-width: 470px) {
-  .video-transport { grid-template: 'run start end audio hint' / 40px minmax(90px, 1fr) minmax(90px, 1fr) minmax(112px, 1.1fr) auto; }
-}
-@media (pointer: coarse), (max-width: 400px) {
-  #video-key { display: none; }
-  .video-count { padding-inline: 6px; }
+  .video-transport { grid-template: 'run start end audio' / 34px minmax(90px, 1fr) minmax(90px, 1fr) minmax(112px, 1.1fr); }
 }
 @media (max-width: 400px) {
   .video-transport {
-    grid-template: 'start start end end' 'run audio audio hint' / 40px minmax(0, 1fr) minmax(0, 1fr) 40px;
+    grid-template: 'start start end end' 'run audio audio audio' / 40px repeat(3, minmax(0, 1fr));
     gap: 4px;
   }
 }
 @media (max-width: 540px) {
   .video-time input { font-size: 1rem; }
+  #video-run { --icon-size: 34px; }
 }
 .chord-diagram { --diagram-line: #aeb4ba; }
 .settings-device #recording-input { background: var(--control); }
@@ -591,15 +616,9 @@ body {
 }
 
 @container recorder (max-width: 420px) {
-  .recorder-toolbar { grid-template: 'title title' 'transport actions' / minmax(0, 1fr) auto; gap: 5px 3px; }
-  .recorder-heading { justify-content: space-between; }
+  .recorder-toolbar { gap: 4px; }
   .recorder-panel .recorder-actions { gap: 0; }
   .backing-track .icon-button { --icon-size: 30px; }
-}
-
-@container recorder (min-width: 720px) {
-  .recorder-toolbar { grid-template: 'title transport . actions' / var(--source-width) auto minmax(0, 1fr) auto; }
-  .take-player { flex: 1; }
 }
 
 @media (max-width: 460px) {

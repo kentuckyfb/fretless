@@ -1,354 +1,10 @@
-:root[data-theme='pixel'] {
-  --canvas: #0b1328;
-  --surface: #121f39;
-  --raised: #1e3152;
-  --hover: #283f64;
-  --ink: #edf6ff;
-  --muted: #b5c9df;
-  --line: #354f73;
-  --board: #0c172b;
-  --accent: #98e7ff;
-  --accent-wash: #203b61;
-  --chord: #ffd395;
-  --tempo-color: #b8eaff;
-  --theme-panel: #172744;
-  --theme-edge: #456890;
-  --theme-radius: 15px;
-  --screen-radius: 9px;
-  --screen-face: repeating-linear-gradient(#a3d2ff08 0 1px, transparent 1px 3px), #102340;
-  --control: linear-gradient(#29456c, #203655 60%, #1a2d49);
-  --chassis: linear-gradient(155deg, #263c5d, #152747 49%, #111e36);
-  --header-metal: #1a2d4d;
-  --header-ink: var(--accent);
-  --bevel: inset 0 1px #abd4ff36, inset 0 -2px #070e1d;
-  --theme-shadow: 0 13px 34px #070d1bb5;
-  background:
-    radial-gradient(ellipse at 46% 0%, #34568347, transparent 72%),
-    radial-gradient(circle, #91c3ff17 1px, transparent 1px) 0 0 / 10px 10px,
-    var(--canvas);
-}
-
-:root[data-theme='silver'] {
-  --canvas: #262c32;
-  --surface: #293137;
-  --raised: #3b444b;
-  --hover: #4f5b64;
-  --ink: #f4f7fa;
-  --muted: #c1cbd2;
-  --line: #65717b;
-  --board: #1b2126;
-  --accent: #ffe0ac;
-  --accent-wash: #4a3929;
-  --chord: #a8e5f0;
-  --tempo-color: #ffe0ac;
-  --theme-panel: linear-gradient(160deg, #3b454e, #293139);
-  --theme-edge: #a9b5bd;
-  --theme-radius: 13px;
-  --screen-face: radial-gradient(ellipse at 50% 0%, #394248, #1b2227 84%);
-  --control: linear-gradient(#59656e, #424d56 52%, #343d44 53%, #414a52);
-  --chassis: var(--brush), linear-gradient(151deg, #bcc8ce, #75838e 30%, #a0aeb7 50%, #606e78 76%, #a0aeb7);
-  --header-metal: linear-gradient(#e5ecef, #9caab4 51%, #8596a2 52%, #abb9c2);
-  --header-ink: #20262b;
-  --theme-shadow: 0 14px 46px #1015199e;
-  background: radial-gradient(ellipse at 44% 0%, #657681, #303b43 66%, #20272c);
-}
-
-:root[data-theme='minimal'] {
-  --canvas: #111216;
-  --surface: #191b22;
-  --raised: #22252e;
-  --hover: #303442;
-  --ink: #f3f2f7;
-  --muted: #bfc0cc;
-  --line: #343844;
-  --board: #111318;
-  --accent: #cbbcff;
-  --accent-wash: #332b49;
-  --chord: #a6e6d4;
-  --tempo-color: var(--accent);
-  --theme-panel: #181a21;
-  --theme-edge: #363945;
-  --theme-radius: 7px;
-  --screen-radius: 6px;
-  --screen-face: #151720;
-  --control: #242733;
-  --chassis: #15171e;
-  --header-metal: #191b23;
-  --header-ink: var(--ink);
-  --bevel: none;
-  --recess: none;
-  --theme-shadow: none;
-  background: var(--canvas);
-}
-
-:root:is([data-theme='pixel'], [data-theme='silver'], [data-theme='minimal']) {
-  -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 25%, transparent);
-
-  .workspace, .workspace-header, .workbench, .tempo-pod,
-  .recorder-panel, .tuner, .tuner-options, .settings-group, .settings-disclosure,
-  #chord-panel, .video-panel {
-    border-color: var(--theme-edge);
-    border-radius: var(--theme-radius);
-    background: var(--theme-panel);
-    box-shadow: var(--bevel);
-  }
-
-  .workspace { background: var(--chassis); box-shadow: var(--bevel), var(--theme-shadow, 0 0 transparent); }
-  .workspace-header { background: var(--header-metal); }
-  .brand, .brand strong { color: var(--header-ink); text-shadow: none; }
-  .brand-mark { background: var(--board); border-color: var(--theme-edge); box-shadow: var(--bevel); }
-
-  .track-row, .workbench-toolbar, .fret-scroll, .fret-bottom, .settings-group > h3,
-  .video-panel .panel-top, .backing-track .audio-seek {
-    border-color: var(--line);
-    border-radius: var(--screen-radius);
-    background: var(--screen-face);
-    box-shadow: var(--recess);
-  }
-
-  .track-info h1 { color: var(--accent); text-shadow: none; }
-  .track-meta { color: var(--muted); }
-  .fret-scroll { scrollbar-color: var(--theme-edge) var(--board); }
-  .string-name { background: var(--board); }
-  .scale-note:first-child { background: var(--accent-wash); }
-
-  .tempo-display, #metronome-bpm { color: var(--tempo-color); text-shadow: none; }
-  .metronome, #search-form, .search { border-color: var(--line); background: var(--board); }
-  .metronome #metronome-toggle, .workbench-tools > .icon-button, .video-form > .icon-button {
-    border-color: var(--line);
-    background: var(--control);
-  }
-  .metronome #metronome-toggle[aria-pressed='true'] { background: var(--accent-wash); border-color: var(--accent); }
-  .metronome-light { border-color: var(--line); background: var(--raised); }
-  .metronome #metronome-toggle[aria-pressed='true'] .metronome-light {
-    border-color: var(--accent);
-    background: var(--accent);
-  }
-  .metronome #metronome-toggle[data-running] .metronome-light { box-shadow: 0 0 9px var(--accent); }
-
-  .tuner-display::before {
-    border-color: var(--theme-edge);
-    background: var(--screen-face);
-    box-shadow: inset 0 0 0 4px var(--board), inset 0 0 0 6px var(--line);
-  }
-  .tuner-arc { stroke: var(--theme-edge); }
-  .tuner-ticks { stroke: var(--muted); }
-  #tuner-note { text-shadow: 0 0 13px color-mix(in srgb, var(--accent) 35%, transparent); }
-  .tuner[data-locked] #tuner-note { text-shadow: 0 0 13px color-mix(in srgb, var(--chord) 35%, transparent); }
-  #connect-input-label, #record-folder-name { border-color: var(--line); }
-
-  .control select:hover, .recorder-panel .icon-button:hover, .audio-connect:hover,
-  .tuner-strings button:hover, .chord-card:hover, .video-form > .icon-button:hover {
-    background: var(--hover);
-    border-color: var(--theme-edge);
-  }
-  .tuner-strings button[aria-pressed='true'],
-  .tuner-strings button.sounding-target, .chord-card[aria-pressed='true'],
-  .recorder-panel [data-playing], .workbench-tools > .icon-button[aria-expanded='true'],
-  .settings-sound[aria-pressed='true'] .settings-switch {
-    background: var(--accent-wash);
-    border-color: var(--accent);
-    color: var(--accent);
-    box-shadow: var(--recess);
-  }
-
-  .audio-seek { --track-fill: linear-gradient(to right, var(--accent) var(--position, 0%), var(--line) var(--position, 0%)); }
-  .recording-editor { border-color: var(--line); }
-  #input-level::-webkit-meter-bar { background: var(--line); }
-  #input-level::-webkit-meter-optimum-value {
-    background: repeating-linear-gradient(90deg, var(--accent) 0 3px, var(--accent-wash) 3px 4px);
-  }
-}
-
-:root[data-theme='pixel'] {
-  .brand strong, .track-info h1, .workspace-tabs button,
-  .panel-top h2, .workbench-toolbar h2, .settings-group h3 { font-family: var(--mono); }
-  .brand strong { font-style: normal; }
-  .workspace {
-    border-radius: 37px 17px 38px 17px / 24px 16px 28px 16px;
-    --section-gap: 12px;
-  }
-  .workspace-header {
-    padding-inline: 2px;
-    border-width: 0 0 1px;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-  .brand-mark { border-radius: 8px 5px 8px 5px; }
-  .control select, .chord-card { border-radius: 7px; }
-  .dot { border-radius: 7px 4px 7px 4px; }
-  .dot.root { box-shadow: 0 0 6px #7bdeff55; }
-  .dot.root.chord-tone { box-shadow: 0 0 0 2px var(--chord); }
-  .workbench {
-    padding: 3px;
-    gap: 1px;
-    border-radius: 24px 10px 27px 10px;
-    background: var(--screen-face);
-  }
-  .track-row, .workbench-toolbar, .fret-bottom,
-  .recorder-panel, #chord-panel, .video-panel, .settings-group, .settings-disclosure {
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-  .workbench-toolbar { border-inline-start: 1px solid var(--line); }
-  .fret-scroll {
-    border-width: 1px 0;
-    border-radius: 0;
-    box-shadow: none;
-  }
-  .fret-bottom { margin-top: 0; }
-  .tempo-pod {
-    padding: 3px 5px;
-    border-radius: 30px 26px 23px 22px / 23px 27px 20px 17px;
-    box-shadow: var(--recess);
-  }
-  .recorder-panel { padding-inline: 0; }
-  .practice-panel, .video-panel, .settings-group, .settings-disclosure { padding-inline: 3px; }
-  .video-panel .panel-top, .settings-group > h3, .settings-disclosure {
-    border-width: 0 0 1px;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-  .settings-group { border-top: 1px solid var(--line); }
-  .settings-disclosure { border-top: 1px solid var(--line); }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .dot.sounding { animation: pixel-note 200ms steps(3, end) both; }
-  }
-
-  @media (max-width: 740px) {
-    .workbench-toolbar { border-inline-start: 0; border-top: 1px solid var(--line); }
-  }
-
-  @media (max-width: 700px) {
-    .workspace { border-radius: 24px 12px 27px 12px; }
-  }
-}
-
-:root[data-theme='silver'] {
-  .workspace { width: min(1280px, calc(100% - 2 * var(--gutter))); }
-  .workspace-header { border-radius: 24px 14px 24px 14px; }
-  .workbench { background: var(--chassis); }
-  .tempo-pod { border-radius: 22px; }
-  .brand strong { text-shadow: 0 1px #eff5f5bb; }
-
-  @media (prefers-reduced-motion: no-preference) {
-    :is(.workspace-tabs button, .recorder-panel .icon-button, .tuner-strings button) { transition: translate 90ms ease-out; }
-    :is(.workspace-tabs button, .recorder-panel .icon-button, .tuner-strings button):not(:disabled):active { translate: 0 1px; }
-  }
-}
-
-:root[data-theme='minimal'] {
-  .workspace { padding: 0; border: 0; background: transparent; box-shadow: none; }
-  .workspace-header {
-    padding-inline: 0;
-    border-width: 0 0 1px;
-    border-radius: 0;
-    background: transparent;
-  }
-  .brand strong { font-style: normal; }
-  .workbench { padding: 0; border: 0; background: transparent; }
-  .tempo-pod { padding: 4px; }
-  .track-info h1, .settings-group > h3, .practice-panel .panel-top, .video-panel .panel-top { color: var(--ink); }
-  .settings-group > h3, .practice-panel .panel-top, .video-panel .panel-top {
-    padding-inline: 0;
-    border-width: 0 0 1px;
-    border-radius: 0;
-    background: transparent;
-  }
-  .fret-bottom { background: transparent; border-color: transparent; }
-  .recorder-panel .icon-button, .metronome #metronome-toggle { border-radius: var(--theme-radius); }
-}
-
-:root:is([data-theme='pixel'], [data-theme='minimal']) {
-  .tuner {
-    width: min(100%, 760px);
-    justify-self: start;
-    align-items: stretch;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    padding: 5px;
-    border-radius: 20px 9px 27px 9px;
-  }
-  .tuner-display {
-    width: 100%;
-    min-height: 198px;
-    aspect-ratio: auto;
-    gap: 3px;
-    padding: 10px;
-    border-radius: 15px 6px 20px 6px;
-  }
-  .tuner-display::before {
-    border: 0;
-    border-radius: inherit;
-    box-shadow: var(--recess);
-  }
-  .tuner-gauge { width: min(100%, 265px); }
-  .tuner-reading { min-height: 64px; }
-  .tuner-options {
-    margin: 0;
-    padding: 12px 14px;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-  .tuner-options h2 { color: var(--accent); }
-  .tuner-strings button { min-height: 34px; border-radius: 7px; }
-  #tuner-connect { border-color: var(--theme-edge); background: var(--accent-wash); color: var(--accent); }
-  #tuner-connect:hover { border-color: var(--accent); }
-
-  @media (max-width: 660px) {
-    .tuner { grid-template-columns: minmax(0, 1fr); }
-    .tuner-display { min-height: 175px; }
-    .tuner-options { padding: 11px 8px 8px; }
-    .tuner-strings button { min-height: 38px; }
-  }
-}
-
-:root[data-theme='pixel'] .tuner { width: 100%; border-radius: 25px 11px 31px 12px; }
-:root[data-theme='pixel'] .tuner-display { border-radius: 20px 8px 25px 8px; }
-:root[data-theme='pixel'] .tuner-gauge { width: min(100%, 310px); }
-:root[data-theme='minimal'] .tuner { border-radius: 12px; }
-:root[data-theme='minimal'] .tuner-display { border-radius: 8px; }
-
-@keyframes pixel-note {
-  from { box-shadow: 0 0 0 2px var(--accent), 0 0 11px var(--accent); }
-  to { box-shadow: 0 0 0 1px var(--accent-wash); }
-}
-
-/* The fretboard is an instrument surface. Keep its contrast above the surrounding chassis. */
+/* Keep the fretboard surface distinct from the surrounding chassis. */
 :root {
   --fret-bed: #192921;
   --fret-grid: #566e63;
   --fret-wire: #a9c1b6;
   --fret-key: #344942;
   --fret-key-edge: #77988a;
-}
-
-:root[data-theme='pixel'] {
-  --fret-bed: #111e34;
-  --fret-grid: #465f85;
-  --fret-wire: #9bb8df;
-  --fret-key: #263e62;
-  --fret-key-edge: #719bc8;
-}
-
-:root[data-theme='silver'] {
-  --fret-bed: #222a31;
-  --fret-grid: #586774;
-  --fret-wire: #b6c5cf;
-  --fret-key: #414f5b;
-  --fret-key-edge: #91a4b5;
-}
-
-:root[data-theme='minimal'] {
-  --fret-bed: #181b24;
-  --fret-grid: #3c4051;
-  --fret-wire: #a1a6ba;
-  --fret-key: #303647;
-  --fret-key-edge: #656d86;
 }
 
 .fret-panel #fretboard {
@@ -420,7 +76,6 @@
   box-shadow: 0 0 0 2px var(--board), 0 0 0 3px var(--chord);
 }
 
-/* The selector's outside curve also clips the three joined keys. */
 .workspace-header .workspace-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -461,9 +116,8 @@
   height: 2px;
   border-radius: 1px;
 }
-.settings-group #app-theme { width: min(65%, 15rem); text-overflow: ellipsis; }
 
-@media (max-width: 600px) {
+@media (max-width: 600px) and (orientation: portrait) {
   .workspace-header {
     grid-template: 'brand search' auto 'tabs tabs' auto / auto minmax(0, 1fr);
     gap: 6px 8px;
@@ -477,6 +131,124 @@
   .fret-panel .fret-cell { height: 40px; }
 }
 
-@media (max-width: 350px) {
+@media (max-width: 350px) and (orientation: portrait) {
   .workspace-header { grid-template: 'brand' auto 'tabs' auto 'search' auto / minmax(0, 1fr); }
+}
+
+@media (orientation: landscape) and (max-width: 950px) and (max-height: 600px) {
+  :root { --gutter: 4px; --icon-size: 32px; }
+
+  body {
+    justify-items: stretch;
+    padding: 4px;
+  }
+
+  .shell.workspace {
+    width: 100%;
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 6px;
+    border-radius: 12px;
+  }
+
+  .workspace-header {
+    position: sticky;
+    top: 4px;
+    z-index: 10;
+    grid-template: 'brand tabs search' auto / auto minmax(0, 1fr) minmax(130px, 190px);
+    align-items: center;
+    min-height: 0;
+    gap: 4px;
+    padding: 3px 6px;
+    border-radius: 10px;
+  }
+  .brand { min-height: 28px; gap: 5px; }
+  .brand strong { font-size: .95rem; }
+  .brand-mark { width: 24px; height: 24px; }
+  .workspace-header .workspace-tabs {
+    justify-self: stretch;
+    min-inline-size: 0;
+    width: 100%;
+    padding: 2px;
+  }
+  .workspace-header .workspace-tabs button {
+    min-height: 28px;
+    padding-inline: 6px;
+    font-size: .75rem;
+  }
+  .workspace-header .search-area { min-width: 0; }
+  .workspace-header #search-form { grid-template-columns: minmax(0, 1fr) 32px; }
+  .workspace-header #search-form input { min-width: 0; padding-inline: 6px; }
+
+  .play-view {
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 30%);
+    grid-template-areas: 'board recorder' 'board tools';
+    align-items: start;
+    gap: 6px;
+  }
+  .workbench { grid-area: board; gap: 3px; padding: 4px; }
+  .track-row {
+    min-height: 0;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 4px;
+    padding: 1px 4px;
+  }
+  .track-art { width: 28px; height: 28px; }
+  .track-info h1 { font-size: .88rem; }
+  .track-meta { gap: 1px 4px; margin-top: 2px; font-size: .68rem; }
+  .tempo-pod { padding: 2px 4px; }
+  .metronome #metronome-toggle { width: 34px; height: 34px; flex-basis: 34px; }
+  .workbench-toolbar {
+    grid-template: 'title scale tools' auto / auto minmax(0, 1fr) auto;
+    min-height: 30px;
+    gap: 2px;
+    padding: 1px 3px;
+  }
+  #root { width: 48px; }
+  #scale { width: 104px; }
+  .workbench-toolbar .control select { min-height: 28px; padding-inline: 5px; font-size: .75rem; }
+  .workbench-tools > .icon-button { --icon-size: 30px; }
+  .fret-scroll {
+    max-height: calc(100dvh - 120px);
+    overflow: auto;
+  }
+  .fret-panel #fretboard {
+    min-width: max(100%, calc(var(--columns, 16) * 30px + 40px));
+  }
+  .fret-panel .fret-row { grid-template-columns: 31px repeat(var(--columns, 16), minmax(0, 1fr)); }
+  .fret-panel .fret-caption { height: 16px; font-size: .62rem; }
+  .fret-panel .fret-cell { height: 25px; }
+  .fret-panel .dot,
+  .fret-panel .live-note {
+    width: 21px;
+    height: 21px;
+    font-size: .68rem;
+  }
+  .fret-bottom { min-height: 26px; margin-top: 2px; padding-block: 0; gap: 1px 4px; }
+  .scale-note { min-width: 24px; height: 24px; padding-inline: 2px; }
+  #play-scale { --icon-size: 26px; }
+
+  .recorder-panel {
+    grid-area: recorder;
+    gap: 4px;
+    padding: 5px;
+  }
+  .recorder-toolbar { min-height: 0; gap: 3px; }
+  .transport-buttons { gap: 2px; padding: 2px 4px; }
+  .recorder-panel .icon-button { --icon-size: 29px; }
+  .recorder-actions { gap: 2px; }
+  .recording-editor { gap: 3px; }
+
+  .study-grid {
+    grid-area: tools;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 6px;
+  }
+  .play-view .study-grid:has(.video-frame:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .video-panel { justify-self: stretch; width: 100%; }
+  .video-frame { min-height: 0; }
 }
