@@ -69,22 +69,29 @@ let tabRevision = 0;
 const fretCells = [];
 let liveNotes = [];
 let liveMarkers = [];
-let liveListening = false;
 
 function paintLiveNotes() {
-  $('fretboard').toggleAttribute('data-live-input', liveListening);
-  for (const marker of liveMarkers) marker.remove();
+  for (const { dot, marker } of liveMarkers) {
+    dot?.classList.remove('live-pitch');
+    marker?.remove();
+  }
   liveMarkers = [];
   for (const { string, fret, midi } of liveFingering(liveNotes, state.tuning, ranges[state.range])) {
-    const marker = make('span', 'live-note', NOTES[pc(midi)]);
-    marker.setAttribute('aria-hidden', 'true');
-    fretCells[string][fret].append(marker);
-    liveMarkers.push(marker);
+    const cell = fretCells[string][fret];
+    const dot = cell.querySelector('.dot');
+    if (dot) {
+      dot.classList.add('live-pitch');
+      liveMarkers.push({ dot });
+    } else {
+      const marker = make('span', 'live-note', NOTES[pc(midi)]);
+      marker.setAttribute('aria-hidden', 'true');
+      cell.append(marker);
+      liveMarkers.push({ marker });
+    }
   }
 }
 
-function showLiveNotes(notes, message = '', listening = false) {
-  liveListening = listening;
+function showLiveNotes(notes, message = '') {
   liveNotes = notes;
   const chord = detectedChord(notes);
   const names = notes.map(midi => NOTES[pc(midi)] + (Math.floor(midi / 12) - 1)).join(' · ');

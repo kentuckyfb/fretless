@@ -122,7 +122,7 @@ export function setupAudioRecorder(onLiveNotes) {
   function resetLive(message = '') {
     liveFrames.clear();
     displayedNotes = '';
-    onLiveNotes([], message, Boolean(liveEnabled && stream && monitor));
+    onLiveNotes([], message);
   }
 
   function trackLive(notes) {
@@ -140,7 +140,7 @@ export function setupAudioRecorder(onLiveNotes) {
     const signature = stable.join(',');
     if (signature === displayedNotes) return;
     displayedNotes = signature;
-    onLiveNotes(stable, 'Play your guitar', true);
+    onLiveNotes(stable, liveEnabled ? 'Play your guitar' : '');
   }
 
   function saveAudioPreferences() {
@@ -591,18 +591,19 @@ export function setupAudioRecorder(onLiveNotes) {
     const tunerSamples = samples.subarray(samples.length - tunerSize);
     let meterTick = 0;
     const timer = setInterval(() => {
+      const recording = recorder?.state === 'recording';
       let peak = 0;
       if (analyser) {
         analyser.getFloatTimeDomainData(samples);
         if (!tuner.hidden) readPitch(guitarPitch(tunerSamples, context.sampleRate));
         else if (recentPitches.length) showPitch();
-        if (liveEnabled && !playView.hidden && !document.hidden) {
+        if ((liveEnabled || recording) && !playView.hidden && !document.hidden) {
           if (++meterTick % 2 === 0) trackLive(detectNotes(samples));
         } else if (liveFrames.size) resetLive(liveEnabled ? 'Play your guitar' : '');
         for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
         level.value = Math.max(0, 1 + (20 * Math.log10(peak)) / 60);
       }
-      if (recorder?.state === 'recording') {
+      if (recording) {
         const seconds = (performance.now() - startedAt) / 1000;
         const elapsed = clock(seconds);
         if (time.textContent !== elapsed) time.textContent = elapsed;
@@ -807,6 +808,7 @@ export function setupAudioRecorder(onLiveNotes) {
         if (capturePeaks.length) appendCapturePeak(duration, 0);
         const peaks = Array.from(capturePeaks, peak => peak ?? 0);
         recorder = undefined;
+        if (!liveEnabled) resetLive();
         const blob = new Blob(chunks, { type: active.mimeType || chunks[0]?.type });
         if (failed || !blob.size) {
           render(failed || !stream ? status.textContent : 'No audio was captured. Try recording again.');
@@ -854,6 +856,7 @@ export function setupAudioRecorder(onLiveNotes) {
   liveToggle.addEventListener('click', async () => {
     liveEnabled = !liveEnabled;
     liveToggle.setAttribute('aria-pressed', String(liveEnabled));
+    if (recorder?.state === 'recording' && displayedNotes) return;
     if (!liveEnabled) {
       resetLive();
       return;
