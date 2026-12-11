@@ -86,7 +86,7 @@
 
   .workspace, .workspace-header, .workbench, .tempo-pod,
   .recorder-panel, .tuner, .tuner-options, .settings-group, .settings-disclosure,
-  .practice-panel, .video-panel {
+  .practice-grid, .video-panel {
     border-color: var(--theme-edge);
     border-radius: var(--theme-radius);
     background: var(--theme-panel);
@@ -99,7 +99,7 @@
   .brand-mark { background: var(--board); border-color: var(--theme-edge); box-shadow: var(--bevel); }
 
   .track-row, .workbench-toolbar, .fret-scroll, .fret-bottom, .settings-group > h3,
-  .practice-panel .panel-top, .video-panel .panel-top, .backing-track .audio-seek {
+  .video-panel .panel-top, .backing-track .audio-seek {
     border-color: var(--line);
     border-radius: var(--screen-radius);
     background: var(--screen-face);
@@ -153,7 +153,7 @@
   }
 
   .audio-seek { --track-fill: linear-gradient(to right, var(--accent) var(--position, 0%), var(--line) var(--position, 0%)); }
-  .recording-lane { border-color: var(--line); }
+  .recording-editor { border-color: var(--line); }
   #input-level::-webkit-meter-bar { background: var(--line); }
   #input-level::-webkit-meter-optimum-value {
     background: repeating-linear-gradient(90deg, var(--accent) 0 3px, var(--accent-wash) 3px 4px);
@@ -187,7 +187,7 @@
     background: var(--screen-face);
   }
   .track-row, .workbench-toolbar, .fret-bottom,
-  .recorder-panel, .practice-panel, .video-panel, .settings-group, .settings-disclosure {
+  .recorder-panel, .practice-grid, .video-panel, .settings-group, .settings-disclosure {
     border: 0;
     background: transparent;
     box-shadow: none;
@@ -206,7 +206,7 @@
   }
   .recorder-panel { padding-inline: 0; }
   .practice-panel, .video-panel, .settings-group, .settings-disclosure { padding-inline: 3px; }
-  .practice-panel .panel-top, .video-panel .panel-top, .settings-group > h3, .settings-disclosure {
+  .video-panel .panel-top, .settings-group > h3, .settings-disclosure {
     border-width: 0 0 1px;
     border-radius: 0;
     background: transparent;

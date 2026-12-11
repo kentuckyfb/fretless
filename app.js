@@ -653,6 +653,7 @@ function chordDiagram(name, shape) {
   const rows = Math.max(4, Math.max(...shape) - start + 1);
   const markers = make('span', 'chord-strings');
   const grid = make('span', 'chord-diagram');
+  grid.toggleAttribute('data-first-fret', start === 1);
   for (const fret of shape) markers.append(make('span', '', fret === -1 ? '×' : fret === 0 ? '○' : ''));
   for (let row = 0; row < rows; row++) for (const fret of shape) grid.append(make('span', `chord-slot${fret === start + row ? ' on' : ''}`));
   const tile = button('chord-card', undefined, () => {
@@ -669,7 +670,9 @@ function chordDiagram(name, shape) {
   tile.setAttribute('aria-label', `${name} chord, low to high: ${frets}`);
   tile.title = `${name}: ${shape.map(fret => fret < 0 ? '×' : fret).join(' ')}`;
   for (const graphic of [markers, grid]) graphic.setAttribute('aria-hidden', 'true');
-  tile.append(make('strong', '', name), markers, grid, make('span', 'chord-start', `${start}fr`));
+  const position = make('span', 'chord-start', start > 1 ? `${start}fr` : '');
+  position.setAttribute('aria-hidden', 'true');
+  tile.append(make('strong', '', name), markers, grid, position);
   return tile;
 }
 
@@ -688,7 +691,7 @@ function renderChords() {
   $('chord-head').hidden = !sections.length;
   options($('chord-section'), sections.map(([name]) => [name, name]));
   $('chord-section').value = state.section;
-  $('progression').textContent = sections.length ? sequence.join(' / ') : '';
+  $('progression').textContent = sections.length ? sequence.join(' · ') : '';
   $('progression').hidden = !sections.length;
   $('chord-context').hidden = Boolean(sections.length) || !sequence.length;
   $('chord-description').hidden = Boolean(sequence.length);

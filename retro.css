@@ -109,7 +109,7 @@ body {
 .settings-group,
 .settings-disclosure,
 .video-panel,
-.practice-panel {
+.practice-grid {
   border: 1px solid var(--panel-edge);
   border-radius: var(--panel-radius);
   background: var(--panel);
@@ -325,7 +325,6 @@ body {
   background: linear-gradient(175deg, #37444a, #243135 82%);
 }
 .recorder-toolbar { min-height: 36px; }
-.recorder-actions, .transport-buttons { gap: 4px; }
 .transport-buttons .record-button { border-color: #a07d7a; }
 .recorder-panel .record-button[data-recording] { background: #452b2b; border-color: #a9615e; box-shadow: var(--recess); }
 .record-feedback { border-radius: var(--screen-radius); background: var(--board); }
@@ -340,8 +339,19 @@ body {
 #input-level::-webkit-meter-optimum-value { background: repeating-linear-gradient(90deg, #a5f67f 0 3px, #486747 3px 4px); }
 .audio-seek { --track-fill: linear-gradient(to right, var(--accent) var(--position, 0%), #46564e var(--position, 0%)); }
 
-.practice-panel, .video-panel { padding: 7px 9px 10px; }
-.practice-panel .panel-top, .video-panel .panel-top {
+.practice-grid { align-items: stretch; gap: 0; }
+.practice-panel { padding: 8px 12px 11px; border: 0; }
+#chord-panel { border-inline-start: 1px solid var(--line); }
+.practice-panel .panel-top {
+  min-height: 36px;
+  padding-inline: 2px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--line);
+  color: var(--accent);
+}
+.practice-panel .panel-top .icon-button { --icon-size: 33px; }
+.video-panel { padding: 7px 9px 10px; }
+.video-panel .panel-top {
   padding-inline: 9px 3px;
   border: 1px solid var(--screen-edge);
   border-radius: var(--screen-radius);
@@ -420,7 +430,6 @@ body {
   .video-time input { font-size: 1rem; }
   #video-run { --icon-size: 36px; }
 }
-.chord-card { width: 61px; }
 .chord-diagram { --diagram-line: #aeb4ba; }
 .settings-device #recording-input { background: var(--control); }
 .settings-view { width: 100%; }
@@ -487,7 +496,20 @@ body {
 @media (min-width: 850px) {
   .settings-view { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .song-settings { grid-column: auto; }
-  .practice-grid { --practice-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+}
+
+@media (min-width: 1024px) {
+  .study-grid:has(.video-frame:not([hidden])):has(.full-score) :is(#tab-panel, #chord-panel) {
+    border: 1px solid var(--theme-edge, var(--panel-edge));
+    border-radius: var(--theme-radius, var(--panel-radius));
+    background: var(--theme-panel, var(--panel));
+    box-shadow: var(--bevel);
+  }
+}
+
+@media (max-width: 760px) {
+  #chord-panel { border-inline-start: 0; border-top: 1px solid var(--line); }
+  .practice-panel .panel-top .icon-button { --icon-size: 36px; }
 }
 
 @media (min-width: 741px) {
@@ -532,17 +554,22 @@ body {
   .workspace-tabs button { min-height: 37px; }
   .workbench { padding: 5px; border-radius: 21px 9px 24px 10px; }
   .workbench-toolbar { grid-template: 'title tools' auto 'scale scale' auto / minmax(0, 1fr) auto; gap: 0 5px; padding: 0 6px 4px; }
-  .recorder-panel { padding-inline: 7px; }
-  .recorder-panel .icon-button { --icon-size: 39px; }
-  .recording-take { gap: 6px; }
+  .recorder-panel { --source-width: clamp(104px, 36%, 125px); padding-inline: 7px; }
+  .recorder-panel .icon-button { --icon-size: 34px; }
   .video-form > .icon-button { --icon-size: 36px; }
-  .practice-panel, .video-panel { padding-inline: 7px; }
+  .practice-panel, .video-panel { padding-inline: 9px; }
 }
 
-@container recorder (max-width: 460px) {
-  .recorder-toolbar { grid-template: 'title title time' 'transport . actions' / auto minmax(0, 1fr) auto; }
-  #record-time { justify-self: end; }
-  .recorder-panel .icon-button { --icon-size: 35px; }
+@container recorder (max-width: 420px) {
+  .recorder-toolbar { grid-template: 'title title' 'transport actions' / minmax(0, 1fr) auto; gap: 5px 3px; }
+  .recorder-heading { justify-content: space-between; }
+  .recorder-panel .recorder-actions { gap: 0; }
+  .backing-track .icon-button { --icon-size: 30px; }
+}
+
+@container recorder (min-width: 720px) {
+  .recorder-toolbar { grid-template: 'title transport . actions' / var(--source-width) auto minmax(0, 1fr) auto; }
+  .take-player { flex: 1; }
 }
 
 @media (max-width: 460px) {

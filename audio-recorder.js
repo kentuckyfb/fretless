@@ -475,7 +475,9 @@ export function setupAudioRecorder(onLiveNotes) {
     element('tab-play').toggleAttribute('data-recording', recording);
     const deviceName = stream?.getAudioTracks()[0]?.label || (stream ? 'Audio input' : 'Connect input');
     const channel = routeChannel && inputChannel.value !== 'all' ? inputChannel.selectedOptions[0]?.text : '';
-    takeInputName.textContent = deviceName;
+    takeInputName.textContent = deviceName.replace(/^(?:Default|Communications)\s*[-–—]\s*/i, '')
+      .replace(/\s*\([\da-f]{4}:[\da-f]{4}\)$/i, '')
+      .replace(/^(?:Microphone|Line In)\s*\((.+)\)$/i, '$1').trim() || deviceName;
     takeInputName.title = channel ? `${deviceName} · ${channel}` : deviceName;
     takeInput.title = stream ? `Audio settings · ${takeInputName.title}` : 'Connect audio input';
     takeInput.setAttribute('aria-label', takeInput.title);

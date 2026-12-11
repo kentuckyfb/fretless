@@ -91,12 +91,15 @@
 
       <section class="recorder-panel" aria-labelledby="record-title">
         <div class="recorder-toolbar">
-          <h2 id="record-title">Recordings</h2>
+          <div class="recorder-heading">
+            <h2 id="record-title">Recordings</h2>
+            <label id="recording-take" class="control take-player" hidden><span class="visually-hidden">Select take</span><select id="recorded-takes"></select></label>
+          </div>
           <div class="transport-buttons">
             <button type="button" id="record-toggle" class="icon-button record-button" aria-label="Start recording" title="Start recording"><span class="record-mark" aria-hidden="true"></span></button>
             <button type="button" id="take-play" class="icon-button" aria-label="Play take" title="Play take" disabled><span class="transport-icon" aria-hidden="true"></span></button>
+            <span id="record-time" role="timer">0:00</span>
           </div>
-          <span id="record-time" role="timer">0:00</span>
           <div class="recorder-actions">
             <label class="icon-button recorder-file upload-button" title="Open backing track">
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 14V5l8-2v9M8 7l8-2"/><ellipse cx="5.5" cy="14" rx="2.5" ry="1.8"/><ellipse cx="13.5" cy="12" rx="2.5" ry="1.8"/></svg>
@@ -114,36 +117,35 @@
             </button>
           </div>
         </div>
-        <div class="recording-lane">
-          <div class="input-strip">
-            <button type="button" id="take-input" aria-label="Connect audio input" title="Connect audio input">
-              <span class="input-lamp" aria-hidden="true"></span><span id="take-input-name">Connect input</span>
-            </button>
-            <meter id="input-level" min="0" max="1" value="0" aria-label="Input level"></meter>
-          </div>
-          <div id="take-timeline" class="take-timeline">
-            <div id="take-ruler" class="take-ruler" aria-hidden="true"><span>0:00</span><span>0:05</span><span>0:10</span></div>
-            <div class="take-lane">
-              <div class="take-clip">
-                <span id="take-clip-name"></span>
-                <canvas id="take-waveform" aria-hidden="true"></canvas>
+        <div class="recording-editor">
+          <div class="recording-lane">
+            <div class="input-strip">
+              <button type="button" id="take-input" aria-label="Connect audio input" title="Connect audio input">
+                <span class="input-lamp" aria-hidden="true"></span><span id="take-input-name">Connect input</span>
+              </button>
+              <meter id="input-level" min="0" max="1" value="0" aria-label="Input level"></meter>
+            </div>
+            <div id="take-timeline" class="take-timeline" data-state="empty">
+              <div id="take-ruler" class="take-ruler" aria-hidden="true"><span>0:00</span><span>0:05</span><span>0:10</span></div>
+              <div class="take-lane">
+                <div class="take-clip">
+                  <span id="take-clip-name"></span>
+                  <canvas id="take-waveform" aria-hidden="true"></canvas>
+                </div>
+                <input type="range" id="take-seek" class="audio-seek" min="0" max="0" step="any" value="0" aria-label="Seek take" hidden disabled>
               </div>
-              <input type="range" id="take-seek" class="audio-seek" min="0" max="0" step="any" value="0" aria-label="Seek take" hidden disabled>
             </div>
           </div>
-        </div>
-        <div id="recording-take" class="take-player" hidden>
-          <label class="control"><span class="visually-hidden">Select take</span><select id="recorded-takes"></select></label>
+          <div id="backing-track" class="backing-track" hidden>
+            <span id="backing-name" class="backing-name">Backing track</span>
+            <button type="button" id="backing-play" class="icon-button" aria-label="Play backing track" title="Play backing track"><span class="transport-icon" aria-hidden="true"></span></button>
+            <input type="range" id="backing-seek" class="audio-seek" min="0" max="0" step="any" value="0" aria-label="Seek backing track" disabled>
+            <span id="backing-time">0:00</span>
+            <button type="button" id="close-backing" class="icon-button" aria-label="Remove backing track" title="Remove backing track"><span class="icon" aria-hidden="true">close</span></button>
+            <audio id="backing-playback" preload="metadata" hidden></audio>
+          </div>
         </div>
         <audio id="recording-playback" preload="metadata" hidden></audio>
-        <div id="backing-track" class="recording-take backing-track" hidden>
-          <span id="backing-name" class="backing-name">Backing track</span>
-          <button type="button" id="backing-play" class="icon-button" aria-label="Play backing track" title="Play backing track"><span class="transport-icon" aria-hidden="true"></span></button>
-          <input type="range" id="backing-seek" class="audio-seek" min="0" max="0" step="any" value="0" aria-label="Seek backing track" disabled>
-          <span id="backing-time">0:00</span>
-          <button type="button" id="close-backing" class="icon-button" aria-label="Remove backing track" title="Remove backing track"><span class="icon" aria-hidden="true">close</span></button>
-          <audio id="backing-playback" preload="metadata" hidden></audio>
-        </div>
         <div id="record-feedback" class="record-feedback" hidden>
           <p id="record-save-status" role="status"></p>
           <button type="button" id="record-input-settings" hidden>Audio settings</button>
@@ -198,8 +200,8 @@
                 <div id="score" class="score" tabindex="0" aria-label="Scrollable guitar tablature" hidden></div>
               </div>
               <div id="tab-options" class="tab-options">
-                <button id="import-tab-inline" class="tab-button" type="button" title="Open a Guitar Pro, MusicXML, or text tab"><span class="icon" aria-hidden="true">folder_open</span> Import tab</button>
                 <a id="tab-link" class="tab-button" target="_blank" rel="noopener noreferrer" hidden><span id="tab-link-label"></span><span class="icon" aria-hidden="true">arrow_outward</span></a>
+                <button id="import-tab-inline" class="tab-button" type="button" title="Open a Guitar Pro, MusicXML, or text tab"><span class="icon" aria-hidden="true">folder_open</span> Import tab</button>
               </div>
               <p id="tab-status" class="card-footnote" role="status" hidden></p>
             </div>
@@ -208,14 +210,12 @@
           <section class="practice-panel" id="chord-panel" aria-labelledby="chord-title">
             <div class="panel-top">
               <h2 id="chord-title">Chords</h2>
+              <label id="chord-head" class="control"><span class="visually-hidden">Chord section</span><select id="chord-section"></select></label>
               <a id="chord-link" class="icon-button" target="_blank" rel="noopener noreferrer" aria-label="Open chord chart" title="Open chord chart"><span class="icon" aria-hidden="true">arrow_outward</span></a>
             </div>
-            <div class="practice-tools">
-              <label id="chord-head" class="control"><span class="visually-hidden">Chord section</span><select id="chord-section"></select></label>
-              <p id="chord-context" class="muted" hidden>Chords in this key</p>
-            </div>
             <div>
-              <div class="practice-content">
+              <div class="practice-content chord-content">
+                <p id="chord-context" class="muted" hidden>Chords in this key</p>
                 <div id="chords" class="chord-list" aria-label="Chord shapes"></div>
                 <p id="progression" class="progression"></p>
                 <p id="chord-description" class="muted" hidden>See the chord chart.</p>
