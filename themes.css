@@ -402,16 +402,16 @@
   color: var(--chord);
   font: 700 .78rem/1.5 var(--mono);
 }
+#fretboard[data-live-input] .dot:not(.sounding) { visibility: hidden; }
 .fret-panel .live-note {
-  z-index: 1;
+  position: absolute;
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 31px;
   height: 31px;
   border-radius: 50%;
   font: 700 .81rem/1 var(--mono);
-}
-.fret-panel .dot.live-pitch, .fret-panel .live-note {
   color: #10191d;
   background: var(--chord);
   border-color: var(--chord);

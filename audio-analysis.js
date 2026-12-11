@@ -81,19 +81,27 @@ export function createGuitarNoteDetector(sampleRate) {
       const frequency = (i + (Number.isFinite(offset) ? offset : 0)) * binHz;
       peaks.push({ frequency, level });
     }
-    const notes = [];
+    const strongPitch = Math.max(0.9, strongest * 0.12, floor * 4.5);
+    const weakPitch = Math.max(0.7, strongest * 0.055, floor * 4);
+    const possible = new Map();
+    const isOvertone = (upper, lower) => {
+      const multiple = Math.round(upper.frequency / lower.frequency);
+      return multiple > 1 && Math.abs(upper.frequency - lower.frequency * multiple) < Math.max(binHz * 0.8, upper.frequency * 0.011);
+    };
     for (const peak of peaks) {
       const { frequency, level } = peak;
+      if (level < weakPitch) continue;
       const pitch = 69 + 12 * Math.log2(frequency / 440);
       const midi = Math.round(pitch);
-      if (midi < 35 || midi > 88 || Math.abs(pitch - midi) > 0.46 || level < strongest * 0.055) continue;
-      // A lower string's overtone needs extra evidence before it counts as a separate pitch.
-      const overtone = notes.some(lower => {
-        const multiple = Math.round(frequency / lower.frequency);
-        return multiple >= 2 && Math.abs(frequency - lower.frequency * multiple) < Math.max(binHz * 0.8, frequency * 0.011)
-          && level < lower.level * (multiple === 2 ? 0.92 : 0.83);
-      });
-      if (!overtone) notes.push({ midi, frequency, level });
+      if (midi < 35 || midi > 88 || Math.abs(pitch - midi) > 0.46) continue;
+      if (level < strongPitch && peaks.filter(upper => upper.level >= strongPitch && isOvertone(upper, peak)).length < 2) continue;
+      if (peaks.some(other => other.level > level * 3 && Math.abs(other.frequency - frequency) < binHz * 2.3)) continue;
+      if ((possible.get(midi)?.level ?? 0) < level) possible.set(midi, { midi, frequency, level });
+    }
+    const notes = [];
+    for (const peak of possible.values()) {
+      // An overlapping harmonic can be louder than the string's fundamental.
+      if (!notes.some(lower => isOvertone(peak, lower))) notes.push(peak);
     }
     return notes.sort((a, b) => b.level - a.level).slice(0, 6).map(note => note.midi).sort((a, b) => a - b);
   };

@@ -122,7 +122,7 @@ export function setupAudioRecorder(onLiveNotes) {
   function resetLive(message = '') {
     liveFrames.clear();
     displayedNotes = '';
-    onLiveNotes([], message);
+    onLiveNotes([], message, Boolean(liveEnabled && stream && monitor));
   }
 
   function trackLive(notes) {
@@ -140,7 +140,7 @@ export function setupAudioRecorder(onLiveNotes) {
     const signature = stable.join(',');
     if (signature === displayedNotes) return;
     displayedNotes = signature;
-    onLiveNotes(stable, 'Play your guitar');
+    onLiveNotes(stable, 'Play your guitar', true);
   }
 
   function saveAudioPreferences() {

@@ -1,6 +1,6 @@
 import {
   NOTES, SCALES, TUNINGS, pc, rootName, scaleNotes, tuningNotes, chordShape,
-  chordTones, diatonicChords, placeMelody, detectedChord,
+  chordTones, diatonicChords, placeMelody, liveFingering, detectedChord,
 } from './music.js';
 import { SONGS } from './songs.js';
 import { normalizeSearch, rankRecordings } from './search.js';
@@ -66,40 +66,32 @@ let melodyTab = [];
 let importedTab = null;
 let tabMessage = '';
 let tabRevision = 0;
-const fretPositions = new Map();
+const fretCells = [];
 let liveNotes = [];
 let liveMarkers = [];
+let liveListening = false;
 
 function paintLiveNotes() {
-  for (const { dot, marker } of liveMarkers) {
-    dot?.classList.remove('live-pitch');
-    marker?.remove();
-  }
+  $('fretboard').toggleAttribute('data-live-input', liveListening);
+  for (const marker of liveMarkers) marker.remove();
   liveMarkers = [];
-  for (const midi of liveNotes) {
-    for (const cell of fretPositions.get(midi) ?? []) {
-      const dot = cell.querySelector('.dot');
-      if (dot) {
-        dot.classList.add('live-pitch');
-        liveMarkers.push({ dot });
-      } else {
-        const marker = make('span', 'live-note', NOTES[pc(midi)]);
-        marker.setAttribute('aria-hidden', 'true');
-        cell.append(marker);
-        liveMarkers.push({ marker });
-      }
-    }
+  for (const { string, fret, midi } of liveFingering(liveNotes, state.tuning, ranges[state.range])) {
+    const marker = make('span', 'live-note', NOTES[pc(midi)]);
+    marker.setAttribute('aria-hidden', 'true');
+    fretCells[string][fret].append(marker);
+    liveMarkers.push(marker);
   }
 }
 
-function showLiveNotes(notes, message = '') {
+function showLiveNotes(notes, message = '', listening = false) {
+  liveListening = listening;
   liveNotes = notes;
   const chord = detectedChord(notes);
   const names = notes.map(midi => NOTES[pc(midi)] + (Math.floor(midi / 12) - 1)).join(' · ');
   const output = $('live-reading');
   output.hidden = !message && !names;
   output.textContent = chord ? `${chord} · ${names}` : names || message;
-  output.title = names ? 'Estimated pitches. The highlights show every matching fret in this range.' : '';
+  output.title = names ? 'Detected pitches and one possible fingering in this fret range.' : '';
   paintLiveNotes();
 }
 
@@ -469,7 +461,6 @@ function renderBoard() {
   const shape = state.selectedChord ? chordShape(state.selectedChord, state.tuning) : null;
   const chord = shape ? chordTones(state.selectedChord, shape, state.tuning) : [];
   const strings = tuningNotes(state.tuning);
-  fretPositions.clear();
   board.style.setProperty('--columns', frets.length);
   const header = make('div', 'fret-row');
   header.setAttribute('aria-hidden', 'true');
@@ -477,14 +468,14 @@ function renderBoard() {
   for (const fret of frets) header.append(make('span', `fret-caption${markers.has(fret) ? ' marked' : ''}`, fret === 0 ? '0' : String(fret)));
   const rows = tuning.map((open, string) => {
     const row = make('div', 'fret-row');
+    fretCells[string] = [];
     row.style.setProperty('--wire', `${1 + string * 0.32}px`);
     row.append(make('span', 'string-name', strings[string]));
     for (const fret of frets) {
       const marker = markers.has(fret) && (fret % 12 === 0 ? string === 1 || string === 3 : string === 2);
       const cell = make('div', `fret-cell${fret === 0 ? ' open' : ''}${fret % 2 ? ' alt' : ''}${marker ? ' inlay' : ''}`);
       const midi = open + fret;
-      if (!fretPositions.has(midi)) fretPositions.set(midi, []);
-      fretPositions.get(midi).push(cell);
+      fretCells[string][fret] = cell;
       const pitch = pc(midi);
       const note = byPitch.get(pitch);
       const tone = chord.includes(pitch);

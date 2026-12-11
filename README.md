@@ -10,7 +10,7 @@ An electric guitar practice app. Find a song, see which notes fit on the fretboa
 2. **Tuner** — Connect your guitar input, choose a tuning, and pluck one string at a time.
 3. **Record** — Connect your guitar from the left side of the recording timeline, then press the red record button. Takes are saved in your browser. Click the waveform to seek or use the download button to export the take.
 
-In **Play**, use the waveform button to see the notes you’re playing and an estimated chord. Highlights show possible frets for those pitches. Recordings capture your selected input, so use headphones to keep speaker sound out of a microphone.
+In **Play**, use the waveform button to see detected notes and an estimated chord. Live mode shows one possible fingering for the detected notes. Switch it off to see the full scale. Recordings capture your selected input, so use headphones to keep speaker sound out of a microphone.
 
 With a YouTube video open, set **Start** and **End** for the section you’re practicing. Press **Space** or the play button beneath the video for a four-beat count-in. Press it again to pause and return to Start. Fretless saves the current take when the video rewinds during practice. Choose **Keep recording** under **Settings → Audio and recording → On video rewind** for a continuous take.
 
