@@ -17,7 +17,8 @@ test('every drill fits the neck and stays in key across tunings, keys and positi
   for (const [id, { midi }] of Object.entries(TUNINGS)) {
     for (const [root, scale] of [[9, 'minorPentatonic'], [7, 'major'], [4, 'blues'], [2, 'dorian'], [0, 'harmonicMinor']]) {
       const pitches = new Set(SCALES[scale].intervals.map(interval => (root + interval) % 12));
-      for (let position = 0; position < positionCount(scale); position++) {
+      const positions = Array.from({ length: positionCount(scale) }, (_, i) => i);
+      for (const position of ['all', ...positions]) {
         for (const fret of [1, 5, 12]) {
           for (const { id: drill, kind } of DRILLS) {
             const notes = exerciseNotes(drill, id, { root, scale, position, string: 3, fret });
@@ -31,6 +32,27 @@ test('every drill fits the neck and stays in key across tunings, keys and positi
             }
           }
         }
+      }
+    }
+  }
+});
+
+test('All frets guides each scale pitch once per direction across the full neck', () => {
+  for (const [tuning, { midi }] of Object.entries(TUNINGS)) {
+    for (const [scale, { intervals }] of Object.entries(SCALES)) {
+      for (let root = 0; root < 12; root++) {
+        const expected = [];
+        for (let pitch = midi.at(-1); pitch <= midi[0] + 24; pitch++) {
+          if (intervals.includes((pitch - root) % 12)) expected.push(pitch);
+        }
+        const up = scalePosition(root, scale, tuning, 'all');
+        assert.deepEqual(up.map(note => note.midi), expected);
+        assert.deepEqual([...new Set(up.map(note => note.string))], [5, 4, 3, 2, 1, 0]);
+        for (const note of up) {
+          assert.equal(note.midi, midi[note.string] + note.fret);
+          assert.ok(note.fret >= 0 && note.fret <= 24);
+        }
+        assert.deepEqual(exerciseNotes('scale', tuning, { root, scale }), up.concat(up.slice(0, -1).reverse()));
       }
     }
   }

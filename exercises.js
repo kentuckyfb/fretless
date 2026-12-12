@@ -12,19 +12,21 @@ export const DRILLS = [
   { id: 'trills', group: 'Finger exercises', name: 'Finger trills', kind: 'finger', detail: 'Hammer-ons and pull-offs for every finger pair on the G string.' },
   { id: 'stretch', group: 'Finger exercises', name: 'Wide stretch', kind: 'finger', detail: 'Five frets with four fingers. Keep the thumb low behind the neck.' },
   { id: 'skipping', group: 'Finger exercises', name: 'Open-string skips', kind: 'open', detail: 'Picking accuracy across string jumps.' },
-  { id: 'scale', group: 'Scale', name: 'Up and down', kind: 'scale', detail: 'The position ascending, then descending.' },
-  { id: 'threes', group: 'Scale', name: 'Groups of 3', kind: 'scale', detail: '1-2-3, 2-3-4 … through the position.' },
-  { id: 'fours', group: 'Scale', name: 'Groups of 4', kind: 'scale', detail: '1-2-3-4, 2-3-4-5 … through the position.' },
+  { id: 'scale', group: 'Scale', name: 'Up and down', kind: 'scale', detail: 'Play the scale ascending, then descending.' },
+  { id: 'threes', group: 'Scale', name: 'Groups of 3', kind: 'scale', detail: '1-2-3, 2-3-4 … through the scale.' },
+  { id: 'fours', group: 'Scale', name: 'Groups of 4', kind: 'scale', detail: '1-2-3-4, 2-3-4-5 … through the scale.' },
   { id: 'thirds', group: 'Scale', name: 'Thirds', kind: 'scale', detail: 'Skip one scale note: 1-3, 2-4, 3-5 …' },
   { id: 'string', group: 'Scale', name: 'One-string run', kind: 'string', detail: 'Two octaves along a single string.' },
   { id: 'triads', group: 'Arpeggio', name: 'Diatonic triads', kind: 'scale', detail: 'Each chord of the key: root, 3rd, 5th, octave.' },
-  { id: 'tonic', group: 'Arpeggio', name: 'Tonic arpeggio', kind: 'scale', detail: 'The key chord’s tones through the position.' },
-  { id: 'roots', group: 'Fretboard', name: 'Find the roots', kind: 'scale', detail: 'Every root in the position, low to high.' },
+  { id: 'tonic', group: 'Arpeggio', name: 'Tonic arpeggio', kind: 'scale', detail: 'Play the notes of the tonic chord up and down.' },
+  { id: 'roots', group: 'Fretboard', name: 'Find the roots', kind: 'scale', detail: 'Play the roots from low to high.' },
   { id: 'finder', group: 'Fretboard', name: 'Note finder', kind: 'finder', detail: 'Play the named note anywhere on the neck.' },
   { id: 'free', group: 'Live', name: 'Free play', kind: 'free', detail: 'Play anything. Notes light up on the scale.' },
 ];
 const drillById = new Map(DRILLS.map(drill => [drill.id, drill]));
 const START_FRETS = [1, 3, 5, 7, 9, 12];
+const ALL_FRETS = 'all';
+const LAST_FRET = 24;
 // Note detection lags the string by roughly two analysis frames.
 const LATENCY = 0.14;
 
@@ -34,13 +36,27 @@ export function positionCount(scale) {
   return SCALES[scale].intervals.length;
 }
 
-// A position starts on scale degree `position` of the lowest string.
-// Seven-note scales use three notes per string; the rest use a five-fret box.
-export function scalePosition(root, scale, tuning, position = 0) {
+// A numbered position starts on scale degree `position` of the lowest string.
+export function scalePosition(root, scale, tuning, position = ALL_FRETS) {
   const strings = TUNINGS[tuning].midi;
   const { intervals } = SCALES[scale];
   const pitches = new Set(intervals.map(interval => pc(root + interval)));
-  const low = strings[5];
+  const low = strings.at(-1);
+  if (position === ALL_FRETS) {
+    // Show every fingering on the board, but guide each pitch only once.
+    // Divide the range across the strings for a diagonal run up the neck.
+    const span = strings[0] + LAST_FRET - low + 1;
+    const run = [];
+    for (let offset = 0; offset < span; offset++) {
+      const midi = low + offset;
+      if (!pitches.has(pc(midi))) continue;
+      const string = strings.length - 1 - Math.floor(offset * strings.length / span);
+      const fret = midi - strings[string];
+      run.push({ string, fret, midi, finger: fret ? null : 0 });
+    }
+    return run;
+  }
+  // Seven-note scales use three notes per string; the rest use a five-fret box.
   const startFret = pc(root + intervals[position % intervals.length] - low);
   if (intervals.length === 7) {
     const threePerString = start => {
@@ -116,7 +132,7 @@ function tonic(box, root, intervals) {
 
 // The notes to play in order: { string, fret, midi, finger }.
 // Note-finder steps have `midi: null` and accept their pitch class anywhere.
-export function exerciseNotes(id, tuning, { root = 9, scale = 'minorPentatonic', position = 0, string = 4, fret: start = 5 } = {}) {
+export function exerciseNotes(id, tuning, { root = 9, scale = 'minorPentatonic', position = ALL_FRETS, string = 4, fret: start = 5 } = {}) {
   const strings = TUNINGS[tuning].midi;
   // [string, fret, finger] triples, strings counted from the high e (0) to the low E (5).
   const make = triples => triples.map(([s, fret, finger]) => ({ string: s, fret, midi: strings[s] + fret, finger }));
@@ -180,7 +196,7 @@ export function exerciseNotes(id, tuning, { root = 9, scale = 'minorPentatonic',
       const open = strings[string];
       const pitches = intervals.map(interval => pc(root + interval));
       const notes = [];
-      for (let fret = pc(root - open); fret <= 24 && notes.length < intervals.length * 2 + 1; fret++) {
+      for (let fret = pc(root - open); fret <= LAST_FRET && notes.length < intervals.length * 2 + 1; fret++) {
         if (pitches.includes(pc(open + fret))) notes.push({ string, fret, midi: open + fret, finger: fret ? null : 0 });
       }
       return upDown(notes);
@@ -249,7 +265,7 @@ export function setupExercises(sound) {
     drill: drillById.has(saved.drill) ? saved.drill : drillById.has(readPreference('exercise', '')) ? readPreference('exercise', '') : 'chromatic',
     root: Number.isInteger(saved.root) && saved.root >= 0 && saved.root < 12 ? saved.root : null,
     scale: Object.hasOwn(SCALES, saved.scale) ? saved.scale : null,
-    position: Number.isInteger(saved.position) && saved.position >= 0 ? saved.position : 0,
+    position: Number.isInteger(saved.position) && saved.position >= 0 ? saved.position : ALL_FRETS,
     fret: START_FRETS.includes(saved.fret) ? saved.fret : 5,
     string: Number.isInteger(saved.string) && saved.string >= 0 && saved.string < 6 ? saved.string : 4,
     bpm: Number.isFinite(saved.bpm) ? Math.min(240, Math.max(30, Math.round(saved.bpm))) : 70,
@@ -312,8 +328,8 @@ export function setupExercises(sound) {
     rootSelect.value = root;
     scaleSelect.value = scale;
     const count = positionCount(scale);
-    if (settings.position >= count) settings.position = 0;
-    positionSelect.replaceChildren(...Array.from({ length: count }, (_, i) =>
+    if (settings.position !== ALL_FRETS && settings.position >= count) settings.position = ALL_FRETS;
+    positionSelect.replaceChildren(new Option('All frets', ALL_FRETS), ...Array.from({ length: count }, (_, i) =>
       new Option(`Pos ${i + 1} · fret ${Math.min(...scalePosition(root, scale, tuning, i).map(note => note.fret))}`, i)));
     positionSelect.value = settings.position;
     stringSelect.replaceChildren(...TUNINGS[tuning].midi.map((midi, i) => new Option(`String ${i + 1} · ${i ? NOTES[pc(midi)] : NOTES[pc(midi)].toLowerCase()}`, i)));
@@ -331,25 +347,32 @@ export function setupExercises(sound) {
   }
   choice.addEventListener('change', () => change(() => { settings.drill = choice.value; }));
   rootSelect.addEventListener('change', () => change(() => { settings.scale = key().scale; settings.root = Number(rootSelect.value); }));
-  scaleSelect.addEventListener('change', () => change(() => { settings.root = key().root; settings.scale = scaleSelect.value; settings.position = 0; }));
-  positionSelect.addEventListener('change', () => change(() => { settings.position = Number(positionSelect.value); }));
+  scaleSelect.addEventListener('change', () => change(() => { settings.root = key().root; settings.scale = scaleSelect.value; settings.position = ALL_FRETS; }));
+  positionSelect.addEventListener('change', () => change(() => {
+    settings.position = positionSelect.value === ALL_FRETS ? ALL_FRETS : Number(positionSelect.value);
+  }));
   fretSelect.addEventListener('change', () => change(() => { settings.fret = Number(fretSelect.value); }));
   stringSelect.addEventListener('change', () => change(() => { settings.string = Number(stringSelect.value); }));
-  syncKey.addEventListener('click', () => change(() => { settings.root = null; settings.scale = null; settings.position = 0; }));
+  syncKey.addEventListener('click', () => change(() => { settings.root = null; settings.scale = null; settings.position = ALL_FRETS; }));
 
   // ---------- Board ----------
-  function drawBoard() {
-    const kind = drill().kind;
+  function focusedRange() {
     const frets = [...box, ...notes].map(note => note.fret).filter(Number.isFinite);
     const lowest = frets.length ? Math.min(...frets) : 0;
     const highest = frets.length ? Math.max(...frets) : 12;
     const first = wideNeck.matches ? (highest > 14 ? Math.max(0, lowest - 2) : 0) : Math.max(0, lowest - 1);
-    const end = wideNeck.matches ? Math.max(first + 12, highest + 1) : Math.max(first + 5, highest + 1);
+    return [first, Math.max(first + (wideNeck.matches ? 12 : 5), highest + 1)];
+  }
+
+  function drawBoard() {
+    const kind = drill().kind;
+    const allFrets = kind === 'scale' && settings.position === ALL_FRETS;
+    const [first, end] = allFrets ? [0, LAST_FRET] : focusedRange();
     const { root, scale } = key();
     const pitches = new Map(scaleNotes(root, scale).map(note => [note.pitch, note]));
     const showScale = !['finger', 'open'].includes(kind);
-    const inBox = new Set(box.map(note => note.string + '-' + note.fret));
-    const wholeNeck = ['free', 'finder', 'string'].includes(kind);
+    const focused = kind === 'scale' && !allFrets;
+    const inBox = focused ? new Set(box.map(note => note.string + '-' + note.fret)) : null;
     const degrees = readPreference('workspace', {}).labelMode === 'degree';
     cells.clear();
     drawNeck(board, tuning, first, end, (cell, string, fret, midi) => {
@@ -357,7 +380,7 @@ export function setupExercises(sound) {
       const note = pitches.get(pc(midi));
       if (!showScale || !note) return;
       const dot = document.createElement('span');
-      const outside = !wholeNeck && !inBox.has(string + '-' + fret);
+      const outside = inBox && !inBox.has(string + '-' + fret);
       dot.className = `dot scale-ghost${pc(midi) === root ? ' root' : ''}${outside ? ' outside' : ''}`;
       dot.textContent = degrees ? note.degree : note.name;
       dot.setAttribute('aria-hidden', 'true');
@@ -400,10 +423,10 @@ export function setupExercises(sound) {
     const target = mark(current, 'is-target');
     const next = notes[index + 1];
     if (next && !(next.string === current.string && next.fret === current.fret)) mark(next, 'is-next');
-    if (target && Number.isInteger(current.finger) && drill().kind !== 'finger') {
+    if (target && current.finger > 0 && drill().kind !== 'finger') {
       const badge = document.createElement('span');
       badge.className = 'finger-badge';
-      badge.textContent = current.finger === 0 ? 'open' : current.finger;
+      badge.textContent = current.finger;
       badge.setAttribute('aria-hidden', 'true');
       target.parentElement.append(badge);
     }
@@ -670,7 +693,7 @@ export function setupExercises(sound) {
     let best = null;
     strings.forEach((open, string) => {
       const fret = midi - open;
-      if (fret < 0 || fret > 24 || !cells.has(string + '-' + fret)) return;
+      if (fret < 0 || fret > LAST_FRET || !cells.has(string + '-' + fret)) return;
       const inBox = box.some(note => note.string === string && note.fret === fret);
       const distance = anchor ? Math.abs(anchor.fret - fret) + Math.abs(anchor.string - string) * 0.6 - (inBox ? 3 : 0) : fret;
       if (!best || distance < best.distance) best = { string, fret, distance };

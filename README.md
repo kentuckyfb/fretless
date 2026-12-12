@@ -16,7 +16,9 @@ A guitar practice app that runs in the browser. Find a song's key and see it on 
 - **Fretboard:** find the roots, note finder
 - **Free play:** a meter of which scale notes you're using
 
-Finger numbers show on the board and on each step. Turn on **Listen** to follow your guitar through an audio input. You'll see the note it hears, its scale degree and how many cents sharp or flat it is. **Wait** moves on when you play the right note. **Tempo** runs with the metronome after a one-bar count-in and scores each note as a hit or a miss. The metronome has tap tempo, time signatures, subdivisions, loop, a guide tone and a speed trainer. Press **Space** to start or stop, and the arrow keys to step through a drill.
+Choose **All frets** to see the scale from open strings to fret 24. Green marks the roots, amber marks the current step, and a ring shows what comes next. Choose a numbered position to focus on one shape with suggested fingerings.
+
+Turn on **Listen** to follow your guitar through an audio input. You'll see the note it hears, its scale degree and how many cents sharp or flat it is. **Wait** moves on when you play the right note. **Tempo** runs with the metronome after a one-bar count-in and scores each note as a hit or a miss. The metronome has tap tempo, time signatures, subdivisions, loop, a guide tone and a speed trainer. Press **Space** to start or stop, and the arrow keys to step through a drill.
 
 ![Fretless Practice view: an up-and-down G major drill with the step sequencer, target and input readouts, score counters and metronome](docs/screenshots/practice.png)
 

@@ -536,6 +536,13 @@
   border-color: #eaffdd;
   box-shadow: 0 0 0 2px var(--board), 0 0 0 3px var(--accent), 0 0 12px #a4f68188;
 }
+/* Keep the guided step distinct from the lit roots across the scale. */
+.exercise-view .dot.scale-ghost.is-target {
+  color: #321f0a;
+  background: radial-gradient(circle at 40% 25%, #fff3d5, var(--amber) 56%, #e69b45);
+  border-color: #ffefcf;
+  box-shadow: 0 0 0 2px var(--board), 0 0 0 3px var(--amber), 0 0 12px #ffb06188;
+}
 @media (prefers-reduced-motion: no-preference) {
   .exercise-view .fret-panel .dot { transition: transform 120ms ease, opacity 120ms ease; }
 }
