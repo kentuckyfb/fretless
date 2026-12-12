@@ -7,7 +7,7 @@ An electric guitar practice app. Find a song, see which notes fit on the fretboa
 ## Getting started
 
 1. **Play** — Search for a song or choose a key yourself. Explore the fretboard, play chord shapes, and practice with the selected song’s YouTube video. The video opens paused.
-2. **Practice** — Choose a drill and play the highlighted note. **Listen** advances on a matching pitch. The arrows work without an audio input.
+2. **Practice** — Choose a finger exercise (chromatic, spider, rotating, crawl, diagonal, trills, stretch), a scale or arpeggio drill in any key and position, a fretboard drill, or **Free play**. Finger numbers show on the board and steps. Turn on **Listen** to follow your playing with pitch and cents. **Wait** advances when you play the note. **Tempo** moves with the metronome after a one-bar count-in and scores each note. The metronome has tap tempo, time signatures, subdivisions, loop, a guide tone and a speed trainer. Press **Space** to start or stop; the arrows step through the drill without an audio input.
 3. **Tuner** — Connect your guitar input, choose a tuning, and pluck one string at a time.
 4. **Record** — Connect your guitar from the left side of the recording timeline, then press the red record button. Takes are saved in your browser. Click the waveform to seek or use the download button to export the take.
 

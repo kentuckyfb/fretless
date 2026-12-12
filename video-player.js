@@ -25,7 +25,6 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
   const toggle = document.getElementById('video-toggle');
   const panel = document.getElementById('video-panel');
   const frame = document.getElementById('video-frame');
-  const version = document.getElementById('video-version');
   const edit = document.getElementById('video-edit');
   const form = document.getElementById('video-form');
   const field = document.getElementById('video-url');
@@ -89,11 +88,6 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
     external.firstElementChild.textContent = id ? 'arrow_outward' : 'search';
   }
 
-  function setVersion(label = '') {
-    const visibleLabel = label === 'Lesson' ? '' : label;
-    version.textContent = visibleLabel;
-    version.hidden = !visibleLabel;
-  }
 
   function renderTransport() {
     run.toggleAttribute('data-playing', active);
@@ -241,7 +235,6 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
     releasePlayer();
     frame.hidden = true;
     setExternal(original?.id);
-    setVersion();
     setMessage(original ? 'Available on YouTube.' : 'No linked video.');
   }
 
@@ -265,7 +258,6 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
       return;
     }
     source = candidate;
-    setVersion(candidate.badge);
     releasePlayer();
     const saved = readPreference('video-range-' + candidate.id, {});
     startField.value = typeof saved.start === 'string' ? saved.start : '';
@@ -368,7 +360,6 @@ export function setupVideoPlayer(readApi, onSourceChanged, showPlay, countIn, on
     toggle.title = 'Hide video';
     if (original) return play(queue());
 
-    setVersion();
     setExternal(null);
     setForm(false);
     const { trackId, mbid, isrc, title, artist } = song;

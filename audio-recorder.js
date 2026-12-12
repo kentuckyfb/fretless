@@ -619,6 +619,7 @@ export function setupAudioRecorder(onLiveNotes, exercises) {
         analyser.getFloatTimeDomainData(samples);
         if (!tuner.hidden) readPitch(guitarPitch(tunerSamples, context.sampleRate));
         else if (recentPitches.length) showPitch();
+        if (practiceListening && !exerciseView.hidden && !document.hidden) exercises.pitch(guitarPitch(tunerSamples, context.sampleRate));
         const tracking = ((liveEnabled || recording) && !playView.hidden) || (practiceListening && !exerciseView.hidden);
         if (!document.hidden && (!calibrated || tracking)) {
           if (++meterTick % 2 === 0) {

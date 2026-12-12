@@ -766,7 +766,7 @@ function render() {
   renderTrack();
   renderBoard();
   renderChords();
-  if (currentView === 'tab-practice') exercises.open(state.tuning);
+  if (currentView === 'tab-practice') exercises.open(state.tuning, practiceKey());
   saveWorkspace();
 }
 
@@ -975,7 +975,10 @@ const labels = $('board-labels');
 const workspaceTabs = Array.from(document.querySelectorAll('.workspace-tabs [role="tab"]'));
 
 function showWorkspaceTab(tab, remember = true) {
-  if (currentView === 'tab-practice' && tab.id !== currentView) recorder?.leavePractice();
+  if (currentView === 'tab-practice' && tab.id !== currentView) {
+    recorder?.leavePractice();
+    exercises.close();
+  }
   for (const item of workspaceTabs) {
     const active = item === tab;
     item.setAttribute('aria-selected', String(active));
@@ -984,7 +987,7 @@ function showWorkspaceTab(tab, remember = true) {
   }
   if (tab.id !== 'tab-play') closeSearch();
   currentView = tab.id;
-  if (tab.id === 'tab-practice') exercises.open(state.tuning);
+  if (tab.id === 'tab-practice') exercises.open(state.tuning, practiceKey());
   tabFollow.refresh();
   if (remember) saveWorkspace();
 }
@@ -1008,7 +1011,15 @@ for (const [index, tab] of workspaceTabs.entries()) {
 document.addEventListener('pointerdown', event => {
   if (!$('search-area').contains(event.target)) closeSearch();
 });
-const exercises = setupExercises();
+// Practice follows the song's key; without one it uses A minor pentatonic.
+const practiceKey = () => state.root == null ? { root: 9, scale: 'minorPentatonic' } : { root: state.root, scale: state.scale };
+const exercises = setupExercises({
+  context: getAudioContext,
+  output: () => master,
+  tone(midi, time, length, volume) {
+    if (state.sound) noteAudio(midi, time, length, volume);
+  },
+});
 const recorder = setupAudioRecorder(showLiveNotes, exercises);
 $('live-string').addEventListener('change', () => {
   liveString = Number($('live-string').value);

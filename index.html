@@ -91,38 +91,46 @@
       </section>
 
       <section class="recorder-panel" aria-label="Recording controls">
-        <div class="recorder-toolbar">
-          <div class="transport-buttons">
-            <button type="button" id="record-toggle" class="icon-button record-button" aria-label="Start recording" title="Start recording"><span class="record-mark" aria-hidden="true"></span></button>
-            <button type="button" id="take-play" class="icon-button" aria-label="Play take" title="Play take" disabled><span class="transport-icon" aria-hidden="true"></span></button>
-            <span id="record-time" role="timer">0:00</span>
-          </div>
-          <button type="button" class="settings-sound input-monitor-toggle" id="input-monitor" aria-pressed="false" disabled><span>Input monitoring</span><span class="settings-switch" aria-hidden="true"></span></button>
-          <div class="recorder-actions">
-            <label id="recording-take" class="control take-player" hidden><span class="visually-hidden">Select take</span><select id="recorded-takes"></select></label>
-            <label class="icon-button recorder-file upload-button" title="Open backing track">
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 14V5l8-2v9M8 7l8-2"/><ellipse cx="5.5" cy="14" rx="2.5" ry="1.8"/><ellipse cx="13.5" cy="12" rx="2.5" ry="1.8"/></svg>
-              <input type="file" accept="audio/*,.webm,.m4a,.ogg" id="open-backing" aria-label="Open backing track">
-            </label>
-            <label class="icon-button recorder-file upload-button" title="Open take">
-              <span class="icon" aria-hidden="true">folder_open</span>
-              <input type="file" accept="audio/*,.webm,.m4a,.ogg" id="open-take" aria-label="Open take">
-            </label>
-            <a id="save-recording" class="icon-button" aria-label="Download take" title="Download take" download hidden>
-              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M10 3v9m-3.5-3.5L10 12l3.5-3.5M4 13v3h12v-3"/></svg>
-            </a>
-            <button type="button" id="remove-take" class="icon-button" aria-label="Remove take from Fretless" title="Remove take" hidden>
-              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3.5 5.5h13M7 5.5V3h6v2.5M5.5 5.5l.8 11h7.4l.8-11M8.5 8v6m3-6v6"/></svg>
-            </button>
-          </div>
-        </div>
         <div class="recording-editor">
           <div class="recording-lane">
             <div class="input-strip">
-              <button type="button" id="take-input" aria-label="Connect audio input" title="Connect audio input">
-                <span class="input-lamp" aria-hidden="true"></span><span id="take-input-name">Connect input</span>
-              </button>
-              <meter id="input-level" min="0" max="1" value="0" aria-label="Input level"></meter>
+              <div class="strip-row">
+                <div class="transport-buttons">
+                  <button type="button" id="record-toggle" class="icon-button record-button" aria-label="Start recording" title="Start recording"><span class="record-mark" aria-hidden="true"></span></button>
+                  <button type="button" id="take-play" class="icon-button" aria-label="Play take" title="Play take" disabled><span class="transport-icon" aria-hidden="true"></span></button>
+                  <span id="record-time" role="timer">0:00</span>
+                </div>
+                <div class="input-source">
+                  <button type="button" id="take-input" class="icon-button" aria-label="Connect audio input" title="Connect audio input">
+                    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l3.5-3.5M5.5 12l2.5 2.5 6-6-2.5-2.5zM11.5 6l2-2M14 8.5l2-2M12.5 3l4.5 4.5"/></svg>
+                    <span class="input-lamp" aria-hidden="true"></span><span id="take-input-name" class="visually-hidden">Connect input</span>
+                  </button>
+                  <meter id="input-level" min="0" max="1" value="0" aria-label="Input level"></meter>
+                </div>
+                <div class="recorder-actions">
+                  <button type="button" class="icon-button input-monitor-toggle" id="input-monitor" aria-pressed="false" aria-label="Input monitoring" title="Input monitoring: hear your guitar through the speakers" disabled>
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5V10a6.5 6.5 0 0 1 13 0v2.5"/><rect x="2.75" y="11.5" width="3.5" height="5.5" rx="1.2"/><rect x="13.75" y="11.5" width="3.5" height="5.5" rx="1.2"/></svg>
+                    <span class="monitor-led" aria-hidden="true"></span>
+                  </button>
+                  <label class="icon-button recorder-file upload-button" title="Open backing track">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 14V5l8-2v9M8 7l8-2"/><ellipse cx="5.5" cy="14" rx="2.5" ry="1.8"/><ellipse cx="13.5" cy="12" rx="2.5" ry="1.8"/></svg>
+                    <input type="file" accept="audio/*,.webm,.m4a,.ogg" id="open-backing" aria-label="Open backing track">
+                  </label>
+                  <label class="icon-button recorder-file upload-button" title="Open take">
+                    <span class="icon" aria-hidden="true">folder_open</span>
+                    <input type="file" accept="audio/*,.webm,.m4a,.ogg" id="open-take" aria-label="Open take">
+                  </label>
+                  <a id="save-recording" class="icon-button" aria-label="Download take" title="Download take" download hidden>
+                    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M10 3v9m-3.5-3.5L10 12l3.5-3.5M4 13v3h12v-3"/></svg>
+                  </a>
+                  <button type="button" id="remove-take" class="icon-button" aria-label="Remove take from Fretless" title="Remove take" hidden>
+                    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3.5 5.5h13M7 5.5V3h6v2.5M5.5 5.5l.8 11h7.4l.8-11M8.5 8v6m3-6v6"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="strip-row strip-source">
+                <label id="recording-take" class="control take-player" hidden><span class="visually-hidden">Select take</span><select id="recorded-takes"></select></label>
+              </div>
             </div>
             <div id="take-timeline" class="take-timeline" data-state="empty">
               <div id="take-ruler" class="take-ruler" aria-hidden="true"><span>0:00</span><span>0:05</span><span>0:10</span></div>
@@ -154,7 +162,7 @@
       <div class="study-grid">
         <section id="video-panel" class="video-panel" aria-labelledby="video-title">
           <div class="panel-top">
-            <div class="video-heading"><h2 id="video-title">Video</h2><span id="video-version" class="video-version" hidden></span></div>
+            <div class="video-heading"><h2 id="video-title">Video</h2></div>
             <div class="video-actions">
               <a id="video-open" class="icon-button" target="_blank" rel="noopener noreferrer" aria-label="Find on YouTube" title="Find on YouTube"><span class="icon" aria-hidden="true">search</span></a>
               <button id="video-close" type="button" class="icon-button" aria-label="Close video" title="Close video"><span class="icon" aria-hidden="true">close</span></button>
@@ -241,22 +249,98 @@
 
     <section id="exercise-view" class="exercise-view" role="tabpanel" aria-labelledby="tab-practice" hidden>
       <div class="exercise-toolbar">
-        <label class="exercise-picker control"><span>Exercise</span><select id="exercise-choice"></select></label>
-        <button type="button" id="exercise-listen" class="tab-button" aria-pressed="false"><span class="input-lamp" aria-hidden="true"></span>Listen</button>
+        <label class="exercise-picker control"><span class="module-label">Exercise</span><select id="exercise-choice"></select></label>
+        <label class="control" hidden><span class="module-label">Start fret</span><select id="practice-fret"></select></label>
+        <div id="practice-key-controls" class="practice-key" role="group" aria-label="Practice key">
+          <div class="toolbar-field"><span class="module-label">Follow</span><button type="button" id="practice-sync" class="led-button" aria-pressed="true" title="Use the song's key"><span class="led" aria-hidden="true"></span>Song key</button></div>
+          <label class="control"><span class="module-label">Root</span><select id="practice-root"></select></label>
+          <label class="control"><span class="module-label">Scale</span><select id="practice-scale"></select></label>
+          <label class="control" hidden><span class="module-label">Position</span><select id="practice-position"></select></label>
+          <label class="control" hidden><span class="module-label">String</span><select id="practice-string"></select></label>
+        </div>
+        <div class="toolbar-field toolbar-mode"><span class="module-label">Mode</span>
+          <div class="practice-mode" role="group" aria-label="Practice mode">
+            <button type="button" data-practice-mode="follow" aria-pressed="true" title="The next note waits until you play the current one"><span class="led" aria-hidden="true"></span>Wait</button>
+            <button type="button" data-practice-mode="tempo" aria-pressed="false" title="The notes move with the metronome after a one-bar count-in"><span class="led" aria-hidden="true"></span>Tempo</button>
+          </div>
+        </div>
+        <div class="toolbar-field"><span class="module-label">Tempo</span>
+          <div class="metronome practice-metronome" role="group" aria-label="Practice metronome">
+            <div id="practice-leds" class="beat-leds" aria-hidden="true"></div>
+            <button type="button" id="practice-bpm-down" class="icon-button" aria-label="Decrease BPM" title="Decrease BPM"><span class="bpm-step" aria-hidden="true">−</span></button>
+            <label class="tempo-display"><input type="number" id="practice-bpm" min="30" max="240" step="1" value="70" inputmode="numeric" aria-label="Practice BPM"><span aria-hidden="true">BPM</span></label>
+            <button type="button" id="practice-bpm-up" class="icon-button" aria-label="Increase BPM" title="Increase BPM"><span class="bpm-step" aria-hidden="true">+</span></button>
+            <details class="metronome-menu">
+              <summary class="icon-button" aria-label="Metronome options" title="Metronome options"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 6h9m4 0h1M3 14h3m4 0h7"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg></summary>
+              <div class="metronome-popover">
+                <button type="button" id="practice-tap" class="tab-button" title="Tap tempo">Tap tempo</button>
+                <label class="control"><span>Time</span><select id="practice-beats"><option value="2">2/4</option><option value="3">3/4</option><option value="4">4/4</option><option value="6">6/8</option></select></label>
+                <label class="control"><span>Notes per beat</span><select id="practice-subdivision"><option value="1">Quarters</option><option value="2">Eighths</option><option value="3">Triplets</option><option value="4">Sixteenths</option></select></label>
+                <button type="button" id="practice-click" class="settings-sound" aria-pressed="true"><span>Click</span><span class="settings-switch" aria-hidden="true"></span></button>
+                <button type="button" id="practice-guide" class="settings-sound" aria-pressed="false"><span>Guide note</span><span class="settings-switch" aria-hidden="true"></span></button>
+                <button type="button" id="practice-loop" class="settings-sound" aria-pressed="true"><span>Loop</span><span class="settings-switch" aria-hidden="true"></span></button>
+                <label class="control"><span>Speed trainer</span><select id="practice-ramp" title="Raises the tempo after each lap in Tempo mode"><option value="0">Off</option><option value="2">+2 BPM a lap</option><option value="5">+5 BPM a lap</option><option value="10">+10 BPM a lap</option></select></label>
+              </div>
+            </details>
+            <button type="button" id="practice-play" class="icon-button practice-play" aria-pressed="false" aria-label="Start metronome" title="Start (Space)"><span class="metronome-light" aria-hidden="true"></span></button>
+          </div>
+        </div>
+        <div class="toolbar-field"><span class="module-label">Input</span>
+          <button type="button" id="exercise-listen" class="led-button" aria-pressed="false" title="Follow your guitar through the audio input"><span class="led input-lamp" aria-hidden="true"></span>Listen</button>
+        </div>
       </div>
       <div class="fret-panel">
         <div class="fret-scroll" id="exercise-scroll" tabindex="0" aria-label="Exercise fretboard">
           <div id="exercise-board"></div>
         </div>
       </div>
+      <div class="step-track">
+        <div id="practice-steps" class="step-strip" aria-label="Exercise steps"></div>
+      </div>
+      <div class="degree-track" hidden>
+        <div id="degree-meter" class="degree-meter" aria-label="Scale notes played"></div>
+      </div>
       <div class="exercise-transport">
-        <div class="exercise-readout" aria-live="polite" aria-atomic="true"><strong id="exercise-note"></strong><span id="exercise-location"></span></div>
-        <div class="exercise-steps">
-          <button id="exercise-restart" class="tab-button" type="button" aria-label="Restart exercise" title="Restart exercise">↺</button>
-          <button id="exercise-prev" class="tab-button" type="button" aria-label="Previous note" title="Previous note">‹</button>
-          <output id="exercise-progress" aria-label="Exercise progress"></output>
-          <button id="exercise-next" class="tab-button" type="button" aria-label="Next note" title="Next note">›</button>
-        </div>
+        <section class="deck-module deck-target" aria-label="Target">
+          <span class="module-label" aria-hidden="true">Target</span>
+          <div class="lcd exercise-readout" aria-live="polite" aria-atomic="true">
+            <strong id="exercise-note"></strong>
+            <div id="exercise-location" class="lcd-fields"></div>
+          </div>
+        </section>
+        <section class="deck-module deck-input" aria-label="Input">
+          <span class="module-label" aria-hidden="true">Input</span>
+          <div class="lcd exercise-heard">
+            <strong id="heard-note">—</strong>
+            <div class="heard-detail">
+              <span id="heard-degree" class="readout-sub">Listen is off</span>
+              <div class="tuner-scale">
+                <div id="cents-meter" class="cents-meter" aria-hidden="true"><span class="cents-needle"></span></div>
+                <output id="heard-cents" aria-label="Pitch offset in cents"></output>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="deck-module deck-score" aria-label="Score">
+          <span class="module-label" aria-hidden="true">Score</span>
+          <dl class="exercise-stats">
+            <div><dt id="stat-hits-label">Hits</dt><dd id="stat-hits">0</dd></div>
+            <div><dt id="stat-misses-label">Misses</dt><dd id="stat-misses">0</dd></div>
+            <div><dt id="stat-accuracy-label">Accuracy</dt><dd id="stat-accuracy">—</dd></div>
+            <div><dt>Streak</dt><dd id="stat-streak">0</dd></div>
+            <div><dt>Best</dt><dd id="stat-best">0</dd></div>
+          </dl>
+        </section>
+        <section class="deck-module deck-steps" aria-label="Steps">
+          <span class="module-label" aria-hidden="true">Step</span>
+          <div class="exercise-steps">
+            <button id="exercise-restart" class="deck-button" type="button" aria-label="Restart exercise" title="Restart exercise"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M4 3.5V7h3.5"/></svg></button>
+            <button id="exercise-prev" class="deck-button" type="button" aria-label="Previous note" title="Previous note (←)"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="currentColor"><path d="M5 4h2v12H5zM16 4v12l-8-6z"/></svg></button>
+            <output id="exercise-progress" class="lcd" aria-label="Exercise progress"></output>
+            <button id="exercise-next" class="deck-button" type="button" aria-label="Next note" title="Next note (→)"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="currentColor"><path d="M13 4h2v12h-2zM4 4v12l8-6z"/></svg></button>
+            <button id="exercise-sound" class="deck-button" type="button" aria-label="Hear the note" title="Hear the note"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 8h3l4-4v12l-4-4H3z"/><path d="M13 7a4 4 0 0 1 0 6"/></svg></button>
+          </div>
+        </section>
       </div>
       <p id="exercise-status" class="card-footnote" role="status" hidden></p>
     </section>
@@ -309,7 +393,8 @@
           <option value="continue">Keep recording</option>
         </select></label>
         <button type="button" class="settings-sound" id="settings-record-folder"><span>Recording folder</span><span id="record-folder-name">Choose…</span></button>
-        <label class="settings-sound upload-button">Find key from audio file
+        <label class="settings-sound upload-button"><span>Find key from audio file</span>
+          <span class="settings-key" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13V3.5M6.5 7 10 3.5 13.5 7M4 13v3h12v-3"/></svg></span>
           <input type="file" accept="audio/*,.flac,.wav,.m4a,.mp3,.ogg,.webm" id="audio-file">
         </label>
         <p id="recorder-status" class="audio-status" role="status" hidden></p>
@@ -323,7 +408,7 @@
           <label class="control source-control" id="chord-provider-control" hidden><span>Chords</span><select id="chord-provider"></select></label>
         </div>
         <div class="source-actions">
-          <button type="button" class="settings-sound" id="video-edit" aria-controls="video-form" aria-expanded="false">Change YouTube link</button>
+          <button type="button" class="settings-sound" id="video-edit" aria-controls="video-form" aria-expanded="false"><span>Change YouTube link</span><span class="settings-key" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-.9.9"/><path d="M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l.9-.9"/></svg></span></button>
         </div>
         <form id="video-form" class="search video-form" hidden>
           <label for="video-url" class="visually-hidden">YouTube video link</label>
@@ -332,7 +417,7 @@
         </form>
       </section>
       <details id="sources-popover" class="settings-disclosure">
-        <summary>Source details</summary>
+        <summary><span class="module-label">Source details</span></summary>
         <div id="sources-list"></div>
       </details>
     </section>
