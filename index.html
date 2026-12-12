@@ -18,6 +18,7 @@
       <div class="brand"><span class="brand-mark" aria-hidden="true"></span><strong>Fretless</strong></div>
       <div class="workspace-tabs" role="tablist" aria-label="Workspace">
         <button type="button" id="tab-play" role="tab" aria-selected="true" aria-controls="play-view">Play</button>
+        <button type="button" id="tab-practice" role="tab" aria-selected="false" aria-controls="exercise-view" tabindex="-1">Practice</button>
         <button type="button" id="tab-tuner" role="tab" aria-selected="false" aria-controls="tuner" tabindex="-1">Tuner</button>
         <button type="button" id="tab-settings" role="tab" aria-selected="false" aria-controls="board-settings" tabindex="-1">Settings</button>
       </div>
@@ -84,6 +85,7 @@
             <button id="play-scale" type="button" class="icon-button" aria-label="Play scale" title="Play scale"><span class="icon" aria-hidden="true">play_arrow</span></button>
             <span id="legend-chord" class="chord-indicator" hidden></span>
             <output id="live-reading" class="live-reading" aria-label="Detected guitar notes" aria-live="off" hidden></output>
+            <label id="live-string-control" class="control" hidden><span class="visually-hidden">String for live fret tracking</span><select id="live-string" title="Select the string you are playing"></select></label>
           </div>
         </div>
       </section>
@@ -177,6 +179,47 @@
           <p id="video-status" class="card-footnote" role="status" hidden></p>
         </section>
 
+        <section class="practice-panel" id="tab-panel" aria-labelledby="tab-title">
+          <div class="panel-top">
+            <h2 id="tab-title">Song tab</h2>
+            <div class="tab-actions">
+              <button type="button" id="clear-tab" class="icon-button" aria-label="Remove imported tab from Fretless" title="Remove imported tab" hidden><span class="icon" aria-hidden="true">close</span></button>
+              <button type="button" id="import-tab" class="icon-button" aria-label="Open tab file" title="Open tab file"><span class="icon" aria-hidden="true">folder_open</span></button>
+              <input id="tab-file" type="file" accept=".txt,.tab,.gp,.gp3,.gp4,.gp5,.gpx,.gp7,.gp8,.musicxml,.mxl,.xml" hidden>
+            </div>
+          </div>
+          <div class="practice-tools">
+            <div class="practice-heading" id="phrase-heading" hidden>
+              <h3>Melody arrangement</h3>
+              <button type="button" id="play-tab" class="icon-button" aria-label="Play melody tab" title="Play melody tab"><span class="icon" aria-hidden="true">play_arrow</span></button>
+            </div>
+            <label class="control" id="score-track-control" hidden><span class="visually-hidden">Tab track</span><select id="score-track"></select></label>
+            <div id="tab-follow-tools" class="tab-follow-tools" hidden>
+              <button id="tab-follow" class="tab-button" type="button" aria-pressed="true">Follow video</button>
+              <label class="video-time" title="Video time of the first note in the tab"><span>Tab starts</span><input id="tab-offset" type="text" maxlength="12" placeholder="0:00" autocomplete="off" spellcheck="false"></label>
+              <button id="tab-mark-start" class="icon-button" type="button" aria-label="Align the tab to the current video time" title="Set tab start to the current video time"><span class="anchor-icon" aria-hidden="true"></span></button>
+            </div>
+          </div>
+          <div>
+            <div class="practice-content">
+              <pre id="tab" class="tab" tabindex="0" aria-label="Guitar tablature" hidden></pre>
+              <div id="score" class="score" tabindex="0" aria-label="Scrollable guitar tablature" hidden></div>
+            </div>
+            <div id="tab-options" class="tab-options">
+              <button id="import-tab-inline" class="tab-button" type="button" title="Open a Guitar Pro, MusicXML, or text tab"><span class="icon" aria-hidden="true">folder_open</span> Import tab</button>
+              <button id="paste-tab" class="tab-button" type="button" aria-controls="paste-tab-form" aria-expanded="false">Paste tab</button>
+              <a id="tab-link" class="tab-button" target="_blank" rel="noopener noreferrer" hidden><span id="tab-link-label"></span><span class="icon" aria-hidden="true">arrow_outward</span></a>
+            </div>
+            <form id="paste-tab-form" class="paste-tab-form" hidden>
+              <label for="paste-tab-text">Text tablature</label>
+              <textarea id="paste-tab-text" rows="6" maxlength="200000" spellcheck="false" required></textarea>
+              <div class="tab-actions"><button type="submit" class="tab-button">Save tab</button><button id="cancel-paste" type="button" class="tab-button">Cancel</button></div>
+            </form>
+            <p id="tab-empty-help" class="card-footnote" hidden></p>
+            <p id="tab-status" class="card-footnote" role="status" hidden></p>
+          </div>
+        </section>
+
         <section class="practice-panel" id="chord-panel" aria-labelledby="chord-title">
           <div class="panel-top">
             <h2 id="chord-title">Chords</h2>
@@ -196,6 +239,27 @@
       </div>
     </div>
 
+    <section id="exercise-view" class="exercise-view" role="tabpanel" aria-labelledby="tab-practice" hidden>
+      <div class="exercise-toolbar">
+        <label class="exercise-picker control"><span>Exercise</span><select id="exercise-choice"></select></label>
+        <button type="button" id="exercise-listen" class="tab-button" aria-pressed="false"><span class="input-lamp" aria-hidden="true"></span>Listen</button>
+      </div>
+      <div class="fret-panel">
+        <div class="fret-scroll" id="exercise-scroll" tabindex="0" aria-label="Exercise fretboard">
+          <div id="exercise-board"></div>
+        </div>
+      </div>
+      <div class="exercise-transport">
+        <div class="exercise-readout" aria-live="polite" aria-atomic="true"><strong id="exercise-note"></strong><span id="exercise-location"></span></div>
+        <div class="exercise-steps">
+          <button id="exercise-restart" class="tab-button" type="button" aria-label="Restart exercise" title="Restart exercise">↺</button>
+          <button id="exercise-prev" class="tab-button" type="button" aria-label="Previous note" title="Previous note">‹</button>
+          <output id="exercise-progress" aria-label="Exercise progress"></output>
+          <button id="exercise-next" class="tab-button" type="button" aria-label="Next note" title="Next note">›</button>
+        </div>
+      </div>
+      <p id="exercise-status" class="card-footnote" role="status" hidden></p>
+    </section>
     <section id="tuner" class="tuner" role="tabpanel" aria-labelledby="tab-tuner" tabindex="0" hidden>
       <div class="tuner-display">
         <div class="tuner-gauge" aria-hidden="true">
@@ -255,6 +319,7 @@
         <h3 id="settings-song">Song sources</h3>
         <div class="source-preferences">
           <label id="key-provider-control" class="control source-control" hidden><span>Key</span><select id="key-provider"></select></label>
+          <label class="control source-control" id="tab-provider-control" hidden><span>Tab</span><select id="tab-provider"></select></label>
           <label class="control source-control" id="chord-provider-control" hidden><span>Chords</span><select id="chord-provider"></select></label>
         </div>
         <div class="source-actions">

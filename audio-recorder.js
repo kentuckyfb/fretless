@@ -36,7 +36,7 @@ function recordingFolder(value) {
     value ? store.put(value, 'folder') : store.get('folder'));
 }
 
-export function setupAudioRecorder(onLiveNotes) {
+export function setupAudioRecorder(onLiveNotes, exercises) {
   const element = id => document.getElementById(id);
   const menu = element('board-settings');
   const connect = element('connect-input');
@@ -57,6 +57,8 @@ export function setupAudioRecorder(onLiveNotes) {
   const waveform = canvas.getContext('2d');
   const liveToggle = element('live-guitar');
   const playView = element('play-view');
+  const exerciseView = element('exercise-view');
+  const listen = element('exercise-listen');
   const level = element('input-level');
   const time = element('record-time');
   const take = element('recording-take');
@@ -116,6 +118,9 @@ export function setupAudioRecorder(onLiveNotes) {
   let folder;
   let backingUrl;
   let liveEnabled = false;
+  let practiceListening = false;
+  let practiceRequest = 0;
+  let calibrated = false;
   let displayedNotes = '';
   const liveFrames = new Map();
 
@@ -140,7 +145,16 @@ export function setupAudioRecorder(onLiveNotes) {
     const signature = stable.join(',');
     if (signature === displayedNotes) return;
     displayedNotes = signature;
-    onLiveNotes(stable, liveEnabled ? 'Play your guitar' : '');
+    if (practiceListening && !exerciseView.hidden) exercises.hear(stable);
+    else onLiveNotes(stable, liveEnabled ? 'Play your guitar' : '');
+  }
+
+  function stopPractice(message = '') {
+    practiceRequest++;
+    practiceListening = false;
+    listen.setAttribute('aria-pressed', 'false');
+    exercises.setListening(false, message);
+    resetLive(liveEnabled ? 'Play your guitar' : '');
   }
 
   function saveAudioPreferences() {
@@ -469,6 +483,8 @@ export function setupAudioRecorder(onLiveNotes) {
     disconnect.disabled = busy;
     record.disabled = connecting || finalizing || Boolean(recorder && !recording);
     liveToggle.disabled = connecting || !window.AudioContext;
+    listen.disabled = connecting || !window.AudioContext;
+    element('live-string-control').hidden = !liveEnabled && !recording;
     record.title = recording ? 'Stop recording' : finalizing ? 'Saving take' : 'Start recording';
     record.setAttribute('aria-label', record.title);
     record.toggleAttribute('data-recording', recording);
@@ -509,6 +525,8 @@ export function setupAudioRecorder(onLiveNotes) {
     record.disabled = true;
     takeInput.disabled = true;
     liveToggle.disabled = true;
+    listen.disabled = true;
+    exercises.setListening(false, 'Audio input unavailable. Use the arrows to practice.');
     return;
   }
 
@@ -543,7 +561,11 @@ export function setupAudioRecorder(onLiveNotes) {
       // Keep enough samples for low guitar notes without waiting on an oversized window.
       tunerSize = Math.max(4096, 2 ** Math.ceil(Math.log2(context.sampleRate * 0.065)));
       analyser.fftSize = Math.max(tunerSize, livePitchWindow(context.sampleRate));
-      detectNotes = createGuitarNoteDetector(context.sampleRate);
+      calibrated = false;
+      detectNotes = createGuitarNoteDetector(context.sampleRate, () => {
+        calibrated = true;
+        if (practiceListening) exercises.setListening(true);
+      });
       const source = context.createMediaStreamSource(next);
       source.connect(analyser);
       monitor = context.createGain();
@@ -597,8 +619,12 @@ export function setupAudioRecorder(onLiveNotes) {
         analyser.getFloatTimeDomainData(samples);
         if (!tuner.hidden) readPitch(guitarPitch(tunerSamples, context.sampleRate));
         else if (recentPitches.length) showPitch();
-        if ((liveEnabled || recording) && !playView.hidden && !document.hidden) {
-          if (++meterTick % 2 === 0) trackLive(detectNotes(samples));
+        const tracking = ((liveEnabled || recording) && !playView.hidden) || (practiceListening && !exerciseView.hidden);
+        if (!document.hidden && (!calibrated || tracking)) {
+          if (++meterTick % 2 === 0) {
+            const notes = detectNotes(samples);
+            if (tracking) trackLive(notes);
+          }
         } else if (liveFrames.size) resetLive(liveEnabled ? 'Play your guitar' : '');
         for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
         level.value = Math.max(0, 1 + (20 * Math.log10(peak)) / 60);
@@ -674,6 +700,7 @@ export function setupAudioRecorder(onLiveNotes) {
       showPitch();
       track.addEventListener('ended', () => {
         if (stream !== next) return;
+        if (practiceListening) stopPractice('Input disconnected. Select Listen to reconnect.');
         releaseInput();
         render('Input disconnected.');
       }, { once: true });
@@ -853,9 +880,24 @@ export function setupAudioRecorder(onLiveNotes) {
   connect.addEventListener('click', () => connectInput());
   takeInput.addEventListener('click', () => stream ? openInputSettings() : connectInput());
   tunerConnect.addEventListener('click', () => connectInput());
+  listen.addEventListener('click', async () => {
+    if (practiceListening) { stopPractice(); return; }
+    const request = ++practiceRequest;
+    if (!stream) await connectInput();
+    if (request !== practiceRequest || exerciseView.hidden) return;
+    if (!stream || !monitor) {
+      exercises.setListening(false, status.textContent || 'Audio input unavailable. Use the arrows to practice.');
+      return;
+    }
+    resetLive();
+    practiceListening = true;
+    listen.setAttribute('aria-pressed', 'true');
+    exercises.setListening(true, calibrated ? '' : 'Mute strings for a moment while the input settles.');
+  });
   liveToggle.addEventListener('click', async () => {
     liveEnabled = !liveEnabled;
     liveToggle.setAttribute('aria-pressed', String(liveEnabled));
+    element('live-string-control').hidden = !liveEnabled && recorder?.state !== 'recording';
     if (recorder?.state === 'recording' && displayedNotes) return;
     if (!liveEnabled) {
       resetLive();
@@ -896,6 +938,7 @@ export function setupAudioRecorder(onLiveNotes) {
     render('');
   });
   return {
+    leavePractice: stopPractice,
     onVideoRewind() {
       if (rewindSetting.value === 'save') stopRecording();
     },

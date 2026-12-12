@@ -7,7 +7,7 @@
   --fret-key-edge: #77988a;
 }
 
-.fret-panel #fretboard {
+.fret-panel :is(#fretboard, #exercise-board) {
   min-width: max(100%, calc(var(--columns, 16) * 38px + 42px));
 }
 .fret-panel .fret-row {
@@ -58,6 +58,72 @@
   color: var(--chord);
   font: 700 .78rem/1.5 var(--mono);
 }
+#live-string { min-height: 30px; max-width: 9rem; }
+.exercise-view {
+  min-width: 0;
+  padding: clamp(8px, 1.3vw, 16px);
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--panel-radius);
+  background: var(--brush), var(--cast-metal);
+  box-shadow: var(--bevel);
+}
+.exercise-toolbar, .exercise-transport {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.exercise-toolbar { padding: 0 2px 8px; }
+.exercise-picker.control { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.exercise-picker > span { font-weight: 700; color: var(--ink); text-shadow: 0 1px 2px #101914; }
+.exercise-picker select { min-width: 0; max-width: 100%; }
+#exercise-listen { flex: none; }
+#exercise-listen[aria-pressed='true'] .input-lamp { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+#exercise-board { padding: 3px 5px 6px 0; }
+.exercise-view .fret-scroll { border-bottom-right-radius: 16px; }
+.exercise-target { display: grid; place-items: center; box-shadow: 0 0 9px #a0ef9545; }
+.exercise-transport {
+  margin-top: 6px;
+  padding: 6px 9px;
+  border: 1px solid var(--screen-edge);
+  border-radius: var(--screen-radius);
+  background: var(--phosphor);
+  box-shadow: var(--recess);
+}
+.exercise-readout, .exercise-steps { display: flex; align-items: center; gap: 6px; }
+.exercise-readout { flex-wrap: wrap; gap: 2px 10px; }
+.exercise-readout strong { font: 750 1.18rem/1.1 var(--mono); color: var(--accent); }
+.exercise-readout span { color: var(--ink); font-size: .82rem; }
+.exercise-steps { flex: none; }
+.exercise-steps output { min-width: 6ch; text-align: center; color: var(--ink); font: 700 .76rem var(--mono); }
+.exercise-steps button { min-width: 36px; font: 600 1.2rem/1 var(--mono); }
+.exercise-view .card-footnote { margin: 5px 0 0; color: var(--ink); background: var(--board); padding: 4px 8px; border-radius: 4px; }
+#tab-panel { min-width: 0; }
+#tab-panel :is(.tab, .score) { background: var(--board); border-color: var(--screen-edge); border-radius: 6px; }
+#tab-panel .tab-options { margin-top: 6px; }
+.paste-tab-form { display: grid; gap: 5px; margin-top: 8px; color: var(--muted); font-size: .8rem; }
+.paste-tab-form textarea {
+  min-width: 0; width: 100%; resize: vertical; white-space: pre;
+  padding: 6px; background: var(--board); color: var(--ink);
+  border: 1px solid var(--screen-edge); border-radius: 5px; font: .8rem/1.4 var(--mono);
+}
+#tab-panel .tab { max-height: 52vh; overflow: auto; }
+#tab-panel .practice-tools:empty { display: none; }
+@media (min-width: 951px) {
+  .play-view .study-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .play-view .study-grid:has(#video-panel:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr) minmax(0, 1fr); }
+  .play-view .study-grid:has(.full-score) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .play-view .study-grid:has(.full-score):has(#video-panel:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); }
+  .study-grid:has(#video-panel:not([hidden])) .full-score { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (max-width: 560px) {
+  .exercise-picker.control { flex-direction: column; align-items: start; gap: 3px; }
+  .exercise-picker > span { font-size: .8rem; }
+  .exercise-transport { flex-wrap: wrap; }
+  .exercise-steps { margin-inline-start: auto; gap: 3px; }
+  .exercise-steps button, #exercise-listen { min-height: 40px; }
+  .exercise-readout { flex-direction: column; align-items: start; }
+}
 .fret-panel .live-note {
   position: absolute;
   z-index: 2;
@@ -78,7 +144,7 @@
 
 .workspace-header .workspace-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   justify-self: start;
   min-inline-size: 13.5rem;
   gap: 0;
@@ -213,7 +279,7 @@
     max-height: calc(100dvh - 120px);
     overflow: auto;
   }
-  .fret-panel #fretboard {
+  .fret-panel :is(#fretboard, #exercise-board) {
     min-width: max(100%, calc(var(--columns, 16) * 30px + 40px));
   }
   .fret-panel .fret-row { grid-template-columns: 31px repeat(var(--columns, 16), minmax(0, 1fr)); }

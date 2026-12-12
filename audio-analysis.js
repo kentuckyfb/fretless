@@ -44,7 +44,7 @@ export function livePitchWindow(sampleRate) {
   return SIZE * Math.min(4, 2 ** Math.max(0, Math.ceil(Math.log2(sampleRate / 48000))));
 }
 
-export function createGuitarNoteDetector(sampleRate) {
+export function createGuitarNoteDetector(sampleRate, onCalibrated) {
   const frameSize = livePitchWindow(sampleRate);
   const stride = frameSize / SIZE;
   const binHz = sampleRate / frameSize;
@@ -75,6 +75,7 @@ export function createGuitarNoteDetector(sampleRate) {
       if (calibrationLevels.length === 12) {
         calibrationLevels.sort((a, b) => a - b);
         noiseFloor = calibrationLevels[2];
+        onCalibrated?.();
       }
       return [];
     }

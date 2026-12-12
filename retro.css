@@ -109,6 +109,7 @@ body {
 .settings-group,
 .settings-disclosure,
 .video-panel,
+#tab-panel,
 #chord-panel {
   border: 1px solid var(--panel-edge);
   border-radius: var(--panel-radius);

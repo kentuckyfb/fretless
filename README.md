@@ -7,10 +7,13 @@ An electric guitar practice app. Find a song, see which notes fit on the fretboa
 ## Getting started
 
 1. **Play** — Search for a song or choose a key yourself. Explore the fretboard, play chord shapes, and practice with the selected song’s YouTube video. The video opens paused.
-2. **Tuner** — Connect your guitar input, choose a tuning, and pluck one string at a time.
-3. **Record** — Connect your guitar from the left side of the recording timeline, then press the red record button. Takes are saved in your browser. Click the waveform to seek or use the download button to export the take.
+2. **Practice** — Choose a drill and play the highlighted note. **Listen** advances on a matching pitch. The arrows work without an audio input.
+3. **Tuner** — Connect your guitar input, choose a tuning, and pluck one string at a time.
+4. **Record** — Connect your guitar from the left side of the recording timeline, then press the red record button. Takes are saved in your browser. Click the waveform to seek or use the download button to export the take.
 
-In **Play**, use the waveform button to see detected pitches and an estimated chord. Recording highlights every fretboard position that matches the detected pitches. Audio cannot identify which matching string and fret you physically played. Recordings capture your selected input, so use headphones to keep speaker sound out of a microphone.
+In **Play**, turn on the waveform button or start recording to see detected pitches. **Auto string** highlights a fret when the detected pitch has one possible position. For single-string practice, select the string you’re playing. The cyan dot then shows its fret for that pitch in your selected tuning. Keep the strings still for a moment when connecting an input. Recordings capture your selected input, so use headphones to keep speaker sound out of a microphone.
+
+**Song tab** shows built-in melodies and chord voicings for available song sections. To display your own arrangement, paste text tablature or import a Guitar Pro, MusicXML, or text file. Fretless remembers it for that song in this browser. Timed scores can follow the video.
 
 With a YouTube video open, adjust its volume below the player and set **Start** and **End** for the section you’re practicing. Press **Space** or the play button beneath the video for a four-beat count-in. Press it again to pause and return to Start. Fretless saves the current take when the video rewinds during practice. Choose **Keep recording** under **Settings → Audio and recording → On video rewind** for a continuous take.
 
