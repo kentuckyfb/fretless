@@ -1,5 +1,6 @@
 export const assets = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/fretless.svg', ['fretless.svg', 'image/svg+xml']],
   ['/styles.css', ['styles.css', 'text/css']],
   ['/retro.css', ['retro.css', 'text/css']],
   ['/themes.css', ['themes.css', 'text/css']],

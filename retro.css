@@ -61,21 +61,10 @@ body {
 .brand { grid-area: brand; display: flex; align-items: center; gap: 8px; min-height: 34px; color: #20232a; }
 .brand strong { font-size: 1.1875rem; font-style: italic; font-weight: 800; letter-spacing: -.05em; text-shadow: 0 1px #f9fafc9e; }
 .brand-mark {
-  display: grid;
-  width: 27px;
-  height: 27px;
-  place-items: center;
-  border: 1px solid #20252a;
+  display: block;
+  flex: none;
   border-radius: 50%;
-  background: radial-gradient(circle at 44% 37%, #35443c, #121817 69%, #646e71 73%, #1b2227);
-  box-shadow: var(--bevel), 0 1px #ffffff94;
-}
-.brand-mark::before {
-  content: '';
-  width: 13px;
-  height: 13px;
-  background: var(--accent);
-  clip-path: polygon(46% 0, 59% 0, 70% 60%, 81% 36%, 100% 36%, 100% 47%, 87% 47%, 73% 100%, 61% 100%, 51% 33%, 40% 73%, 28% 73%, 22% 45%, 0 45%, 0 34%, 30% 34%, 34% 52%);
+  box-shadow: 0 1px #ffffff94;
 }
 .workspace-header .search-area { grid-area: search; justify-self: end; width: 100%; }
 .workspace-tabs { grid-area: tabs; justify-self: start; gap: 2px; padding: 3px; border-radius: 32px; background: #1e2626; box-shadow: var(--recess); }

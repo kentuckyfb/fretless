@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 27 27">
+  <defs>
+    <radialGradient id="face" gradientUnits="userSpaceOnUse" cx="12" cy="10.25" r="21.1">
+      <stop stop-color="#35443c"/>
+      <stop offset=".69" stop-color="#121817"/>
+      <stop offset=".73" stop-color="#646e71"/>
+      <stop offset="1" stop-color="#1b2227"/>
+    </radialGradient>
+    <linearGradient id="bevel" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fff" stop-opacity=".22"/>
+      <stop offset=".18" stop-opacity="0"/>
+      <stop offset=".78" stop-opacity="0"/>
+      <stop offset="1" stop-opacity=".48"/>
+    </linearGradient>
+  </defs>
+  <circle cx="13.5" cy="13.5" r="13" fill="url(#face)" stroke="#20252a"/>
+  <circle cx="13.5" cy="13.5" r="12" fill="none" stroke="url(#bevel)"/>
+  <svg x="7" y="7" width="13" height="13" viewBox="0 0 100 100">
+    <polygon fill="#c2ff9e" points="46,0 59,0 70,60 81,36 100,36 100,47 87,47 73,100 61,100 51,33 40,73 28,73 22,45 0,45 0,34 30,34 34,52"/>
+  </svg>
+</svg>
