@@ -619,7 +619,7 @@ body {
   .metronome #metronome-toggle { justify-self: end; width: 36px; height: 36px; }
 }
 
-@media (min-width: 420px) and (max-width: 740px) {
+@media (min-width: 461px) and (max-width: 740px) {
   .workbench-toolbar {
     grid-template: 'title scale tools' auto / auto minmax(0, 1fr) auto;
     gap: 4px 6px;

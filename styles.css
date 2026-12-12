@@ -126,7 +126,7 @@ h1, h2, h3, p { margin: 0; }
 .track-info h1 { font-size: clamp(1.0625rem, 1.6vw, 1.3rem); font-weight: 700; letter-spacing: -.026em; line-height: 1.15; overflow-wrap: anywhere; }
 .track-info h1:focus { outline: none; }
 .track-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 4px; color: var(--muted); font-size: .875rem; }
-.track-key { color: var(--accent); font-size: .8rem; font-weight: 650; white-space: nowrap; }
+.track-key { color: var(--accent); font-size: .8rem; font-weight: 650; overflow-wrap: anywhere; }
 .track-key::before { content: '·'; color: var(--muted); margin-right: 8px; }
 .key-status { margin-top: 3px; font-size: .8125rem; color: var(--muted); }
 
@@ -194,6 +194,7 @@ h1, h2, h3, p { margin: 0; }
 .workbench-toolbar h2, .panel-top h2 { font-size: .9375rem; font-weight: 680; line-height: 1.2; }
 .workbench-toolbar h2 { grid-area: title; }
 .scale-controls { grid-area: scale; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.scale-controls select { min-width: max-content; }
 #root { width: 73px; }
 #scale { width: 145px; }
 .workbench-tools { grid-area: tools; display: flex; align-items: center; justify-self: end; }
