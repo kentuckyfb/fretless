@@ -6,12 +6,79 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node server.mjs",
-    "test": "node --test audio-analysis.test.js fretboard.test.js site.test.js"
+    "test": "node --test audio-analysis.test.js fretboard.test.js site.test.js",
+    "desktop": "electron .",
+    "dist:win": "electron-builder --win"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "@coderline/alphatab": "1.9.0"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "description": "Guitar practice: song keys on the fretboard, finger and scale drills with a listening metronome, tuner and recorder.",
+  "author": "kentuckyfb",
+  "main": "electron/main.mjs",
+  "build": {
+    "appId": "com.kentuckyfb.fretless",
+    "productName": "Fretless",
+    "copyright": "© 2026 kentuckyfb",
+    "directories": {
+      "output": "release",
+      "buildResources": "icons"
+    },
+    "files": [
+      "electron/**",
+      "*.js",
+      "*.mjs",
+      "!*.test.js",
+      "!build.mjs",
+      "index.html",
+      "*.css",
+      "*.svg",
+      "*.webmanifest",
+      "robots.txt",
+      "og-image.png",
+      "icons.woff2",
+      "icons/**",
+      "package.json",
+      "!node_modules/@coderline/alphatab/dist/soundfont{,/**}",
+      "!node_modules/@coderline/alphatab/dist/font/*.{eot,otf,svg,txt}",
+      "!node_modules/@coderline/alphatab/dist/alphaTab.{js,mjs,min.js}",
+      "!node_modules/@coderline/alphatab/dist/alphaTab.core.mjs",
+      "!node_modules/@coderline/alphatab/dist/alphaTab.{vite,webpack,worker,worklet}*"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icons/icon-512.png",
+      "executableName": "Fretless"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Fretless",
+      "uninstallDisplayName": "Fretless",
+      "artifactName": "Fretless-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    },
+    "electronLanguages": [
+      "en-US"
+    ],
+    "compression": "maximum"
   }
 }

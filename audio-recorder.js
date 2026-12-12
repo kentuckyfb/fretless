@@ -438,8 +438,19 @@ export function setupAudioRecorder(onLiveNotes, exercises) {
     strings.replaceChildren(...['Auto', ...targets.map(noteName)].map((label, i) => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = label;
-      if (i) button.setAttribute('aria-label', 'String ' + (7 - i) + ', ' + label);
+      const lamp = document.createElement('span');
+      lamp.className = 'string-lamp';
+      lamp.setAttribute('aria-hidden', 'true');
+      const name = document.createElement('strong');
+      name.textContent = label;
+      button.append(lamp, name);
+      if (i) {
+        const number = document.createElement('small');
+        number.textContent = 7 - i;
+        number.setAttribute('aria-hidden', 'true');
+        button.append(number);
+        button.setAttribute('aria-label', 'String ' + (7 - i) + ', ' + label);
+      } else button.classList.add('tuner-auto');
       button.addEventListener('click', () => {
         selectedString = i - 1;
         showPitch();

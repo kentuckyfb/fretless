@@ -999,3 +999,128 @@ html[data-offline] .app-toast > .led, .offline-badge .led { background: radial-g
   .toolbar-mode .practice-mode, .toolbar-field .practice-metronome { flex: 1; }
   .toolbar-mode + .toolbar-field { flex: 1 1 auto; }
 }
+
+/* Desktop app: the metal panel is the window. The header stays put and drags the
+   window; the open tab scrolls inside the rounded frame. */
+html[data-desktop], html[data-desktop] body { height: 100%; overflow: hidden; background: transparent; }
+html[data-desktop] body { display: block; min-height: 0; padding: 0; }
+html[data-desktop] .shell {
+  --window-gap: 6px;
+  /* The open tab takes its natural height and scrolls only when it is taller than the window. */
+  grid-template-rows: auto minmax(0, max-content);
+  align-content: start;
+  width: calc(100vw - 2 * var(--window-gap));
+  max-width: none;
+  height: calc(100vh - 2 * var(--window-gap));
+  margin: var(--window-gap);
+  overflow: hidden;
+  box-shadow: inset 0 2px #faffffcf, inset 0 -3px #0e1518, 0 2px 5px #000000c0;
+}
+html[data-desktop][data-maximized] .shell { --window-gap: 0px; border-color: transparent; border-radius: 0; }
+html[data-desktop] [role='tabpanel']:not([hidden]) {
+  min-height: 0;
+  margin-inline-end: -8px;
+  padding-inline-end: 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #5d686d transparent;
+}
+html[data-desktop] .workspace-header {
+  grid-template: 'brand tabs search controls' auto / auto minmax(0, 1fr) minmax(180px, 290px) auto;
+  -webkit-app-region: drag;
+  app-region: drag;
+  user-select: none;
+}
+html[data-desktop] .workspace-header :is(button, input, select, a, label, .workspace-tabs, .search-area, .results, .window-controls) { -webkit-app-region: no-drag; app-region: no-drag; }
+html[data-desktop] .app-toast { -webkit-app-region: no-drag; app-region: no-drag; }
+
+.window-controls { grid-area: controls; display: flex; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 20px; background: #1b2224; box-shadow: var(--recess); }
+.window-controls[hidden] { display: none; }
+.window-button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #7d878c;
+  border-radius: 50%;
+  color: #c9d3cf;
+  background: radial-gradient(circle at 42% 30%, #7b858b, #40484e 70%);
+  box-shadow: inset 0 1px #ffffff40, 0 1px 2px #000a;
+}
+.window-button:hover { color: #fff; border-color: #b5bec2; background: radial-gradient(circle at 42% 30%, #8d989e, #4c555b 70%); }
+.window-button:active { box-shadow: var(--recess); translate: 0 1px; }
+.window-close:hover { color: #fff; border-color: #e3a19b; background: radial-gradient(circle at 42% 30%, #e0857c, #8e3a33 72%); box-shadow: 0 0 8px #ff9d9480, inset 0 1px #ffffff40; }
+
+@media (max-width: 720px) {
+  html[data-desktop] .workspace-header { grid-template: 'brand tabs controls' auto 'search search search' auto / auto minmax(0, 1fr) auto; }
+}
+
+/* Resize grips along the desktop window's edges; invisible, they only change the cursor. */
+.window-resize[hidden], html[data-maximized] .window-resize { display: none; }
+.window-resize > span { position: fixed; z-index: 2000; -webkit-app-region: no-drag; app-region: no-drag; }
+.window-resize [data-edge='n'] { inset: 0 18px auto; height: 7px; cursor: ns-resize; }
+.window-resize [data-edge='s'] { inset: auto 18px 0; height: 7px; cursor: ns-resize; }
+.window-resize [data-edge='e'] { inset: 18px 0 18px auto; width: 7px; cursor: ew-resize; }
+.window-resize [data-edge='w'] { inset: 18px auto 18px 0; width: 7px; cursor: ew-resize; }
+.window-resize [data-edge='ne'] { top: 0; right: 0; width: 18px; height: 18px; cursor: nesw-resize; }
+.window-resize [data-edge='sw'] { bottom: 0; left: 0; width: 18px; height: 18px; cursor: nesw-resize; }
+.window-resize [data-edge='nw'] { top: 0; left: 0; width: 18px; height: 18px; cursor: nwse-resize; }
+.window-resize [data-edge='se'] { bottom: 0; right: 0; width: 18px; height: 18px; cursor: nwse-resize; }
+
+/* Tuner strings: a tray of six string keys, low to high, each with a lamp, its note
+   and the string number. The lamp lights for the chosen string and glows cyan for
+   the string you're playing. */
+.tuner .tuner-controls .control select {
+  border: 1px solid var(--screen-edge);
+  color: var(--accent);
+  background: var(--phosphor);
+  box-shadow: var(--recess), inset 0 0 14px #0000005c;
+  font: 700 .78rem/1 var(--mono);
+  text-shadow: 0 0 8px #a4f68166;
+}
+.tuner .tuner-strings {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid #23292b;
+  border-radius: 10px;
+  background: linear-gradient(#121917, #1a2220);
+  box-shadow: var(--recess);
+}
+.tuner .tuner-strings button {
+  position: relative;
+  display: grid;
+  grid-template-rows: 6px 1fr;
+  justify-items: center;
+  align-items: center;
+  min-height: 54px;
+  padding: 6px 0 4px;
+  border: 1px solid #0b100e;
+  border-radius: 6px;
+  color: #b9cfc2;
+  background: linear-gradient(#3a423f, #2b3230 52%, #252b29);
+  box-shadow: inset 0 1px #ffffff1f, inset 0 -2px #00000045, 0 1px 1px #0008;
+}
+.tuner .tuner-strings button strong { font: 700 .95rem/1 var(--mono); }
+.tuner .tuner-strings button small { position: absolute; right: 5px; bottom: 3px; color: #ffcb86; font: 700 .55rem/1 var(--mono); opacity: .8; }
+.string-lamp { width: 16px; height: 4px; border-radius: 2px; background: #1f3328; box-shadow: inset 0 0 0 1px #00000070; }
+.tuner .tuner-strings button:hover { color: #fff; background: linear-gradient(#454e4a, #333b38 52%, #2b322f); }
+.tuner .tuner-strings button[aria-pressed='true'] { color: var(--accent); border-color: #87c477; background: linear-gradient(#2f4434, #223127 55%, #1c2820); box-shadow: inset 0 1px 4px #000a, 0 0 9px #a4f68133; text-shadow: 0 0 8px #a4f68199; }
+.tuner .tuner-strings button[aria-pressed='true'] .string-lamp { background: radial-gradient(circle, #f3ffe3, #a3e578); box-shadow: 0 0 8px 1px #b0f082c0; }
+.tuner .tuner-strings button.sounding-target { color: #dffcff; border-color: #7cc9cf; text-shadow: 0 0 9px #94e9ed99; }
+.tuner .tuner-strings button.sounding-target .string-lamp { background: radial-gradient(circle, #ecfeff, #94e9ed); box-shadow: 0 0 9px 1px #94e9edc0; }
+/* Auto spans the tray as a lit selector key. */
+.tuner .tuner-strings .tuner-auto { grid-column: 1 / -1; grid-template-rows: none; grid-auto-flow: column; justify-content: center; gap: 8px; min-height: 34px; padding: 0 12px; }
+.tuner .tuner-strings .tuner-auto .string-lamp { width: 7px; height: 7px; border-radius: 50%; }
+.tuner .tuner-strings .tuner-auto strong { font: 700 .75rem/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; }
+@media (prefers-reduced-motion: no-preference) {
+  .tuner .tuner-strings button.sounding-target .string-lamp { animation: string-glow 900ms ease-in-out infinite alternate; }
+  @keyframes string-glow { to { box-shadow: 0 0 14px 3px #94e9ede0; } }
+}
+@media (max-width: 420px) {
+  .tuner .tuner-strings { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

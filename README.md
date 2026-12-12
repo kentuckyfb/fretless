@@ -30,6 +30,17 @@ Finger numbers show on the board and on each step. Turn on **Listen** to follow 
 
 After the first visit everything except new searches, key lookups and videos works without a connection: the fretboard, Practice, the metronome, the Tuner, recording and saved takes. Songs and searches you've already opened come back from the cache. An **Offline** badge shows in the header while you're disconnected. Install Fretless from your browser's address bar to open it as an app; when a new version is out, a message offers **Reload**.
 
+## Desktop app
+
+Fretless also runs as a Windows program with its own window, taskbar icon and Start menu entry. Song search and key lookups run inside the app, so there's nothing to start first.
+
+- **Install:** run `release/Fretless-Setup-<version>.exe` (build it with `npm run dist:win`). Windows may warn about an unknown publisher because the installer isn't code-signed; choose **More info → Run anyway**.
+- **Try it without installing:** `npm run desktop`.
+- **Your data:** settings, saved takes and imported tabs stay between launches, in `%APPDATA%\Fretless`. Uninstalling keeps them.
+- **Shortcuts:** F5 reloads, F11 toggles full screen, Ctrl + = / Ctrl + - / Ctrl + 0 zoom.
+
+Building the desktop app needs Node.js 22.12 or newer.
+
 ## Run locally
 
 Install Node.js 20 or newer, then from the project folder:

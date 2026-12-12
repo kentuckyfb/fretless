@@ -35,7 +35,39 @@ addEventListener('offline', () => showConnection(true));
 document.getElementById('app-toast-close').addEventListener('click', dismiss);
 showConnection(false);
 
-if ('serviceWorker' in navigator && isSecureContext) {
+// The desktop app serves its files from inside the program, so it needs no offline cache.
+// Its window has no frame: the panel is the window, with its own buttons in the header.
+const desktop = navigator.userAgent.includes('FretlessDesktop');
+document.documentElement.toggleAttribute('data-desktop', desktop);
+if (desktop && window.fretlessDesktop) {
+  const controls = document.getElementById('window-controls');
+  const maximize = controls.querySelector('[data-window="maximize"]');
+  controls.hidden = false;
+  // Transparent windows have no resize border, so the panel's edges and corners resize it.
+  const resize = document.getElementById('window-resize');
+  resize.hidden = false;
+  resize.addEventListener('pointerdown', event => {
+    const edge = event.target.dataset.edge;
+    if (!edge || event.button !== 0) return;
+    event.preventDefault();
+    event.target.setPointerCapture(event.pointerId);
+    window.fretlessDesktop.resize(edge);
+  });
+  const endResize = () => window.fretlessDesktop.resizeEnd();
+  resize.addEventListener('pointerup', endResize);
+  resize.addEventListener('lostpointercapture', endResize);
+  controls.addEventListener('click', event => {
+    const action = event.target.closest('[data-window]')?.dataset.window;
+    if (action) window.fretlessDesktop.window(action);
+  });
+  window.fretlessDesktop.onState(({ maximized, fullScreen }) => {
+    document.documentElement.toggleAttribute('data-maximized', maximized || fullScreen);
+    maximize.setAttribute('aria-label', maximized ? 'Restore' : 'Maximize');
+    maximize.title = maximized ? 'Restore' : 'Maximize';
+  });
+}
+
+if ('serviceWorker' in navigator && isSecureContext && !desktop) {
   addEventListener('load', async () => {
     let registration;
     try {

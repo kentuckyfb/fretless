@@ -1,6 +1,8 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 
-const directory = new URL('./.local/', import.meta.url);
+// The desktop app passes its user-data folder; the dev server keeps the cache beside the code.
+const directory = process.env.FRETLESS_DATA ? pathToFileURL(process.env.FRETLESS_DATA.replace(/[\\/]*$/, '/')) : new URL('./.local/', import.meta.url);
 const file = new URL('catalog-cache-v1.json', directory);
 const temporary = new URL(`catalog-cache-${process.pid}.tmp`, directory);
 const limit = 250;

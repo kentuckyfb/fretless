@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
+import { pathToFileURL } from 'node:url';
 import { assets, assetVersion, cacheControl, securityHeaders, serviceWorker } from './assets.mjs';
 import handleCatalog, { send } from './catalog-api.mjs';
 
@@ -13,7 +14,7 @@ async function contents(path, source) {
   return path === '/sw.js' ? Buffer.from(serviceWorker(body.toString(), await assetVersion())) : body;
 }
 
-const server = createServer(async (request, response) => {
+export const createAppServer = () => createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const asset = (request.method === 'GET' || request.method === 'HEAD') && assets.get(url.pathname);
   if (!asset) return handleCatalog(request, response);
@@ -23,6 +24,10 @@ const server = createServer(async (request, response) => {
     body = await contents(url.pathname, asset[0]);
   } catch {
     return send(response, 500, 'Unable to load the application.', 'text/plain');
+  }
+  // The desktop app marks the page before its first paint, so the window opens in its own layout.
+  if (url.pathname === '/' && /\bFretlessDesktop\b/.test(request.headers['user-agent'] ?? '')) {
+    body = Buffer.from(body.toString().replace('<html lang="en"', '<html lang="en" data-desktop'));
   }
   const [, mime] = asset;
   const etag = `"${createHash('sha1').update(body).digest('base64url').slice(0, 20)}"`;
@@ -47,5 +52,19 @@ const server = createServer(async (request, response) => {
   response.end(request.method === 'HEAD' ? undefined : body);
 });
 
-const port = Number(process.env.PORT ?? 5174);
-server.listen(port, '127.0.0.1', () => console.log(`Fretless is running at http://127.0.0.1:${server.address().port}`));
+// Listens on 127.0.0.1 only. Resolves with the port, trying the next ones if it is taken.
+export function startServer(port = 5174, attempts = 1) {
+  return new Promise((resolve, reject) => {
+    const server = createAppServer();
+    server.once('error', error => {
+      if (error.code === 'EADDRINUSE' && attempts > 1) resolve(startServer(port + 1, attempts - 1));
+      else reject(error);
+    });
+    server.listen(port, '127.0.0.1', () => resolve({ server, port: server.address().port }));
+  });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { port } = await startServer(Number(process.env.PORT ?? 5174));
+  console.log(`Fretless is running at http://127.0.0.1:${port}`);
+}
