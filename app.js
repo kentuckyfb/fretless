@@ -500,17 +500,9 @@ function renderBoard() {
   $('live-string').value = liveString;
   paintLiveNotes();
   $('fret-scroll').scrollLeft = left;
-  $('note-list').replaceChildren(...notes.map(({ name, pitch, degree }) => {
-    const note = button('scale-note', name, () => play([{ midi: 60 + pitch }]));
-    const label = degree === '1' ? `${name}, root note` : `${name}, scale degree ${degree}`;
-    note.title = label;
-    note.setAttribute('aria-label', label);
-    return note;
-  }));
   $('legend-chord').hidden = !chord.length;
   $('legend-chord').textContent = chord.length ? `${state.selectedChord} chord tones` : '';
   $('fret-empty').hidden = Boolean(notes.length);
-  $('play-scale').disabled = !notes.length;
 }
 
 function updateLink(kind, source) {
@@ -1098,11 +1090,6 @@ $('chord-section').addEventListener('change', () => {
   renderBoard();
   renderChords();
   saveWorkspace();
-});
-$('play-scale').addEventListener('click', () => {
-  const start = 48 + state.root;
-  const melody = [...SCALES[state.scale].intervals, 12].map(interval => start + interval);
-  play(placeMelody(melody, state.tuning, ranges[state.range][0] + 2), 0.25, 0.38);
 });
 $('play-tab').addEventListener('click', () => play(melodyTab, 0.33, 0.46));
 $('import-tab').addEventListener('click', () => $('tab-file').click());

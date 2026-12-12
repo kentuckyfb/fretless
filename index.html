@@ -2,20 +2,64 @@
 <html lang="en" data-theme="phosphor">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#141a19">
-  <meta name="description" content="Find a song’s key, map it on the guitar fretboard, and practice with tabs and chord shapes.">
-  <title>Fretless</title>
+  <title>Fretless — Guitar Fretboard, Song Key Finder and Practice Tool</title>
+  <meta name="description" content="Free guitar practice app. Find any song’s key and scale on the fretboard, play along with the video and tab, run finger exercises and scale drills with a metronome and live pitch following, tune up, and record takes. Works offline.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="application-name" content="Fretless">
+  <meta name="apple-mobile-web-app-title" content="Fretless">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Fretless">
+  <meta property="og:title" content="Fretless — Guitar Fretboard, Song Key Finder and Practice Tool">
+  <meta property="og:description" content="Find a song’s key on the fretboard, drill scales and finger exercises with a metronome that hears you play, tune up and record takes.">
+  <meta property="og:image" content="/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Fretless fretboard with a scale highlighted, metronome and practice controls">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/fretless.svg" type="image/svg+xml" sizes="any">
+  <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preload" href="/icons.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/retro.css">
   <link rel="stylesheet" href="/themes.css">
+  <link rel="modulepreload" href="/music.js">
+  <link rel="modulepreload" href="/preferences.js">
+  <link rel="modulepreload" href="/fretboard.js">
+  <link rel="modulepreload" href="/songs.js">
+  <link rel="modulepreload" href="/search.js">
+  <link rel="modulepreload" href="/youtube.js">
+  <link rel="modulepreload" href="/exercises.js">
+  <link rel="modulepreload" href="/audio-analysis.js">
+  <link rel="modulepreload" href="/audio-recorder.js">
+  <link rel="modulepreload" href="/video-player.js">
+  <link rel="modulepreload" href="/tab-follow.js">
   <script type="module" src="/app.js"></script>
+  <script type="module" src="/pwa.js"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Fretless",
+    "applicationCategory": "MusicApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires a modern browser with JavaScript. Audio input needs microphone permission.",
+    "description": "Guitar practice app: song key finder, fretboard scale map, finger exercises and scale drills with a metronome and live pitch following, tuner and recorder.",
+    "featureList": ["Song key and scale finder", "Interactive guitar fretboard", "Finger exercises and scale drills", "Metronome with tempo scoring", "Live pitch following", "Guitar tuner", "Take recorder", "Works offline"],
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
 </head>
 <body>
   <main class="shell workspace" aria-label="Fretless">
     <header class="workspace-header">
-      <div class="brand"><img class="brand-mark" src="/fretless.svg" width="27" height="27" alt=""><strong>Fretless</strong></div>
+      <div class="brand"><img class="brand-mark" src="/fretless.svg" width="27" height="27" alt=""><strong>Fretless</strong><span id="offline-badge" class="offline-badge" hidden><span class="led" aria-hidden="true"></span>Offline</span></div>
       <div class="workspace-tabs" role="tablist" aria-label="Workspace">
         <button type="button" id="tab-play" role="tab" aria-selected="true" aria-controls="play-view">Play</button>
         <button type="button" id="tab-practice" role="tab" aria-selected="false" aria-controls="exercise-view" tabindex="-1">Practice</button>
@@ -80,9 +124,7 @@
             <div id="fretboard"></div>
           </div>
           <div class="fret-bottom">
-            <div class="note-list" id="note-list" aria-label="Notes in this scale"></div>
             <span id="fret-empty" class="muted" hidden>Choose a root to show its scale.</span>
-            <button id="play-scale" type="button" class="icon-button" aria-label="Play scale" title="Play scale"><span class="icon" aria-hidden="true">play_arrow</span></button>
             <span id="legend-chord" class="chord-indicator" hidden></span>
             <output id="live-reading" class="live-reading" aria-label="Detected guitar notes" aria-live="off" hidden></output>
             <label id="live-string-control" class="control" hidden><span class="visually-hidden">String for live fret tracking</span><select id="live-string" title="Select the string you are playing"></select></label>
@@ -249,23 +291,22 @@
 
     <section id="exercise-view" class="exercise-view" role="tabpanel" aria-labelledby="tab-practice" hidden>
       <div class="exercise-toolbar">
-        <label class="exercise-picker control"><span class="module-label">Exercise</span><select id="exercise-choice"></select></label>
-        <label class="control" hidden><span class="module-label">Start fret</span><select id="practice-fret"></select></label>
+        <label class="exercise-picker control"><span class="visually-hidden">Exercise</span><span id="exercise-index" class="lcd-preset" aria-hidden="true">01</span><select id="exercise-choice"></select></label>
+        <label class="control" hidden><span class="visually-hidden">Start fret</span><select id="practice-fret"></select></label>
         <div id="practice-key-controls" class="practice-key" role="group" aria-label="Practice key">
-          <div class="toolbar-field"><span class="module-label">Follow</span><button type="button" id="practice-sync" class="led-button" aria-pressed="true" title="Use the song's key"><span class="led" aria-hidden="true"></span>Song key</button></div>
-          <label class="control"><span class="module-label">Root</span><select id="practice-root"></select></label>
-          <label class="control"><span class="module-label">Scale</span><select id="practice-scale"></select></label>
-          <label class="control" hidden><span class="module-label">Position</span><select id="practice-position"></select></label>
-          <label class="control" hidden><span class="module-label">String</span><select id="practice-string"></select></label>
+          <div class="toolbar-field"><button type="button" id="practice-sync" class="led-button" aria-pressed="true" title="Use the song's key"><span class="led" aria-hidden="true"></span>Song key</button></div>
+          <label class="control"><span class="visually-hidden">Root</span><select id="practice-root"></select></label>
+          <label class="control"><span class="visually-hidden">Scale</span><select id="practice-scale"></select></label>
+          <label class="control" hidden><span class="visually-hidden">Position</span><select id="practice-position"></select></label>
+          <label class="control" hidden><span class="visually-hidden">String</span><select id="practice-string"></select></label>
         </div>
-        <div class="toolbar-field toolbar-mode"><span class="module-label">Mode</span>
-          <div class="practice-mode" role="group" aria-label="Practice mode">
+        <div class="toolbar-deck">
+        <div class="toolbar-field toolbar-mode"><div class="practice-mode" role="group" aria-label="Practice mode">
             <button type="button" data-practice-mode="follow" aria-pressed="true" title="The next note waits until you play the current one"><span class="led" aria-hidden="true"></span>Wait</button>
             <button type="button" data-practice-mode="tempo" aria-pressed="false" title="The notes move with the metronome after a one-bar count-in"><span class="led" aria-hidden="true"></span>Tempo</button>
           </div>
         </div>
-        <div class="toolbar-field"><span class="module-label">Tempo</span>
-          <div class="metronome practice-metronome" role="group" aria-label="Practice metronome">
+        <div class="toolbar-field"><div class="metronome practice-metronome" role="group" aria-label="Practice metronome">
             <div id="practice-leds" class="beat-leds" aria-hidden="true"></div>
             <button type="button" id="practice-bpm-down" class="icon-button" aria-label="Decrease BPM" title="Decrease BPM"><span class="bpm-step" aria-hidden="true">−</span></button>
             <label class="tempo-display"><input type="number" id="practice-bpm" min="30" max="240" step="1" value="70" inputmode="numeric" aria-label="Practice BPM"><span aria-hidden="true">BPM</span></label>
@@ -285,8 +326,8 @@
             <button type="button" id="practice-play" class="icon-button practice-play" aria-pressed="false" aria-label="Start metronome" title="Start (Space)"><span class="metronome-light" aria-hidden="true"></span></button>
           </div>
         </div>
-        <div class="toolbar-field"><span class="module-label">Input</span>
-          <button type="button" id="exercise-listen" class="led-button" aria-pressed="false" title="Follow your guitar through the audio input"><span class="led input-lamp" aria-hidden="true"></span>Listen</button>
+        <div class="toolbar-field"><button type="button" id="exercise-listen" class="led-button" aria-pressed="false" title="Follow your guitar through the audio input"><span class="led input-lamp" aria-hidden="true"></span>Listen</button>
+        </div>
         </div>
       </div>
       <div class="fret-panel">
@@ -302,14 +343,12 @@
       </div>
       <div class="exercise-transport">
         <section class="deck-module deck-target" aria-label="Target">
-          <span class="module-label" aria-hidden="true">Target</span>
           <div class="lcd exercise-readout" aria-live="polite" aria-atomic="true">
             <strong id="exercise-note"></strong>
             <div id="exercise-location" class="lcd-fields"></div>
           </div>
         </section>
         <section class="deck-module deck-input" aria-label="Input">
-          <span class="module-label" aria-hidden="true">Input</span>
           <div class="lcd exercise-heard">
             <strong id="heard-note">—</strong>
             <div class="heard-detail">
@@ -322,7 +361,6 @@
           </div>
         </section>
         <section class="deck-module deck-score" aria-label="Score">
-          <span class="module-label" aria-hidden="true">Score</span>
           <dl class="exercise-stats">
             <div><dt id="stat-hits-label">Hits</dt><dd id="stat-hits">0</dd></div>
             <div><dt id="stat-misses-label">Misses</dt><dd id="stat-misses">0</dd></div>
@@ -332,7 +370,6 @@
           </dl>
         </section>
         <section class="deck-module deck-steps" aria-label="Steps">
-          <span class="module-label" aria-hidden="true">Step</span>
           <div class="exercise-steps">
             <button id="exercise-restart" class="deck-button" type="button" aria-label="Restart exercise" title="Restart exercise"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M4 3.5V7h3.5"/></svg></button>
             <button id="exercise-prev" class="deck-button" type="button" aria-label="Previous note" title="Previous note (←)"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="currentColor"><path d="M5 4h2v12H5zM16 4v12l-8-6z"/></svg></button>
@@ -422,5 +459,12 @@
       </details>
     </section>
   </main>
+  <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden>
+    <span class="led" aria-hidden="true"></span>
+    <span id="app-toast-text"></span>
+    <button type="button" id="app-toast-action" class="led-button" hidden></button>
+    <button type="button" id="app-toast-close" class="icon-button" aria-label="Dismiss" title="Dismiss"><span aria-hidden="true">×</span></button>
+  </div>
+  <noscript><p class="noscript">Fretless needs JavaScript to draw the fretboard, run the metronome and listen to your guitar.</p></noscript>
 </body>
 </html>

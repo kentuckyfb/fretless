@@ -398,7 +398,7 @@
 .exercise-view > * { grid-area: auto; grid-column: 1; }
 
 /* Header: a faceplate of labelled modules. Each control carries an engraved caption above it. */
-.exercise-toolbar { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 10px; padding: 2px 4px 4px; }
+.exercise-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 2px 2px 4px; }
 .module-label {
   display: flex;
   align-items: center;
@@ -411,14 +411,14 @@
   white-space: nowrap;
 }
 .exercise-toolbar .module-label::after { content: ''; flex: 1; min-width: 6px; height: 1px; background: linear-gradient(90deg, #ffffff2a, transparent); box-shadow: 0 1px #0000004d; }
-.exercise-toolbar .control, .toolbar-field { display: grid; grid-template-rows: auto auto; align-items: end; justify-items: stretch; gap: 5px; min-width: 0; }
-.exercise-toolbar .control::after { top: auto; bottom: 12px; }
-.practice-key { display: flex; align-items: flex-end; gap: 6px; min-width: 0; }
-.exercise-picker { margin-inline-end: auto; }
+.exercise-toolbar .control, .toolbar-field { display: flex; align-items: center; min-width: 0; }
+.practice-key { display: flex; align-items: center; gap: 5px; min-width: 0; }
+
 #exercise-choice { min-width: 168px; }
 #practice-root { width: 64px; }
 #practice-scale { width: 138px; }
-.toolbar-mode, .toolbar-mode + .toolbar-field, .toolbar-mode + .toolbar-field + .toolbar-field { padding-inline-start: 10px; border-inline-start: 1px solid #00000059; box-shadow: inset 1px 0 #ffffff1a; }
+.toolbar-deck { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; }
+.toolbar-mode, .toolbar-mode + .toolbar-field, .toolbar-mode + .toolbar-field + .toolbar-field { padding-inline-start: 8px; border-inline-start: 1px solid #00000059; box-shadow: inset 1px 0 #ffffff1a; }
 
 /* LED buttons: a dark key with a status lamp. */
 .led, .step-led {
@@ -612,7 +612,7 @@
   gap: 8px 14px;
   padding: 2px 4px 0;
 }
-.deck-module { display: grid; grid-template-rows: auto 1fr; gap: 5px; min-width: 0; }
+.deck-module { display: grid; min-width: 0; }
 .deck-module .module-label::after { content: ''; flex: 1; min-width: 6px; height: 1px; background: linear-gradient(90deg, #ffffff2a, transparent); box-shadow: 0 1px #0000004d; }
 .lcd {
   min-width: 0;
@@ -703,6 +703,7 @@
   #practice-sync { width: 100%; }
   .exercise-toolbar > .control:not(.exercise-picker) { flex: 1 1 100%; }
   .toolbar-mode, .toolbar-mode + .toolbar-field, .toolbar-mode + .toolbar-field + .toolbar-field { padding-inline-start: 0; border: 0; box-shadow: none; }
+  .toolbar-deck { flex: 1 1 100%; margin: 0; }
   .toolbar-mode { flex: 1 1 100%; }
   .practice-mode button { flex: 1; justify-content: center; }
   .toolbar-mode + .toolbar-field { flex: 1; }
@@ -869,3 +870,132 @@
 .source-entry a, .source-entry > span { color: var(--accent); font-weight: 650; text-shadow: 0 0 8px #a4f68140; }
 .source-entry > span { color: #e2f6e9; }
 .source-entry small { color: #a9c7b6; }
+
+/* Toast and offline badge */
+.app-toast {
+  position: fixed;
+  z-index: 100;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 7px 7px 7px 13px;
+  border: 1px solid var(--screen-edge);
+  border-radius: 10px 4px 12px 4px;
+  color: #d6eadc;
+  background: var(--phosphor);
+  box-shadow: var(--bevel), 0 14px 32px #000000b0, 0 0 22px #7cff9c12;
+  font: 600 .78rem/1.3 var(--mono);
+  translate: -50% 0;
+}
+.app-toast[hidden] { display: none; }
+.app-toast > .led { background: radial-gradient(circle at 40% 33%, #f3ffe3, #a3e578 65%, #579349); box-shadow: 0 0 7px 1px #b0f082a8; }
+html[data-offline] .app-toast > .led, .offline-badge .led { background: radial-gradient(circle at 40% 33%, #fff1dc, #ffcb86 60%, #b5793a); box-shadow: 0 0 7px 1px #ffb06199; }
+.app-toast .led-button { min-height: 28px; color: var(--accent); }
+.app-toast .icon-button { --icon-size: 28px; border: 0; color: #9fb5a5; background: transparent; font-size: 1.1rem; }
+.app-toast .icon-button:hover { color: #fff; }
+.offline-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-start: 6px;
+  padding: 3px 8px;
+  border: 1px solid #6b5a3c;
+  border-radius: 10px;
+  color: #ffcb86;
+  background: #1d1810;
+  box-shadow: var(--recess);
+  font: 700 .55rem/1 var(--mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+.offline-badge[hidden] { display: none; }
+.noscript { position: fixed; inset: auto 12px 12px; padding: 10px 14px; border: 1px solid var(--screen-edge); border-radius: 6px; color: #d6eadc; background: #101716; }
+
+/* Motion: the panel powers on, screens warm up, keys press in and lamps glow in.
+   Fill mode is "backwards" so nothing keeps a transform once an animation ends. */
+@media (prefers-reduced-motion: no-preference) {
+  .shell { animation: fl-boot 460ms cubic-bezier(.2, .7, .2, 1) backwards; }
+  [role='tabpanel']:not([hidden]) { animation: fl-panel 260ms cubic-bezier(.2, .7, .2, 1) backwards; }
+  :is([role='tabpanel'], .shell) :is(.lcd, .settings-group > h3, .track-row, .source-group, .metronome) { animation: fl-screen 700ms ease-out backwards; }
+  .metronome-menu[open] .metronome-popover, .results:not([hidden]) { animation: fl-pop 170ms cubic-bezier(.2, .7, .2, 1) backwards; }
+  .settings-disclosure[open] #sources-list { animation: fl-panel 240ms ease-out backwards; }
+  .app-toast[data-state='shown'] { animation: fl-toast 260ms cubic-bezier(.2, .8, .2, 1.1) backwards; }
+  .app-toast[data-state='leaving'] { opacity: 0; transition: opacity 200ms ease; }
+  .lcd-refresh { animation: fl-refresh 380ms ease-out; }
+
+  :is(.led, .step-led, .beat-led, .input-lamp, .monitor-led, .metronome-light) { transition: box-shadow 220ms ease, filter 220ms ease; }
+  :is(.led-button, .deck-button, .tab-button, .icon-button, .practice-mode button, .workspace-tabs button, .step-pad, .settings-key, #connect-input-label, #record-folder-name, .control select) {
+    transition: color 140ms ease, border-color 140ms ease, box-shadow 160ms ease, translate 70ms ease;
+  }
+  :is(.led-button, .deck-button, .tab-button, .icon-button, .practice-mode button, .workspace-tabs button, .step-pad):active:not(:disabled) { translate: 0 1px; }
+  .settings-disclosure > summary::before { transition: transform 160ms ease; }
+
+  @keyframes fl-boot { from { opacity: 0; translate: 0 8px; } }
+  @keyframes fl-panel { from { opacity: 0; translate: 0 6px; } }
+  @keyframes fl-screen { from { filter: brightness(.55) saturate(.5); } 40% { filter: brightness(1.12) saturate(1.05); } }
+  @keyframes fl-pop { from { opacity: 0; translate: 0 -4px; } }
+  @keyframes fl-toast { from { opacity: 0; translate: -50% 10px; } }
+  @keyframes fl-refresh { from { opacity: .35; filter: blur(.6px) brightness(1.6); } }
+}
+
+/* Practice selectors read like a pedal's display: a phosphor screen set into a
+   dark bezel, with the exercise's preset number in amber segments. */
+.exercise-toolbar .control { padding: 3px; border-radius: 9px; background: linear-gradient(#161c1b, #2a3131); box-shadow: inset 0 1px 3px #000c, 0 1px #ffffff1f; }
+.exercise-toolbar .control select {
+  min-height: 34px;
+  padding-inline: 10px 8px;
+  border: 1px solid var(--screen-edge);
+  border-radius: 6px;
+  color: var(--accent);
+  background: var(--phosphor);
+  box-shadow: var(--recess), inset 0 0 14px #0000005c;
+  font: 700 .74rem/1 var(--mono);
+  letter-spacing: -.01em;
+  text-shadow: 0 0 8px #a4f68166;
+}
+.exercise-toolbar .control select:is(:hover, :open) { color: #e6ffd8; border-color: #8fb7a2; background: var(--phosphor); box-shadow: var(--recess), inset 0 0 14px #0000005c, 0 0 10px #a4f68124; }
+@supports selector(select::picker(select)) and (appearance: base-select) {
+  .exercise-toolbar .control select::picker-icon { border-color: #a4f681aa; }
+  .exercise-toolbar .control select:is(:hover, :open)::picker-icon { border-color: var(--accent); }
+}
+.exercise-toolbar .exercise-picker select { width: 190px; min-height: 38px; padding-inline-start: 44px; font-size: .76rem; }
+.exercise-toolbar #practice-scale { width: 120px; }
+.exercise-toolbar #practice-root { width: 54px; }
+.lcd-preset {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 12px;
+  padding-inline-end: 7px;
+  border-inline-end: 1px solid #c2ff9e26;
+  color: #ffcb86;
+  font: 700 1.02rem/1 var(--mono);
+  text-shadow: 0 0 8px #ffb06199;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.lcd-preset::before { content: '88'; position: absolute; color: #ffcb8612; text-shadow: none; }
+.exercise-toolbar .led-button { min-height: 36px; padding-inline: 8px 10px; }
+.exercise-toolbar .practice-mode button { min-height: 30px; }
+
+/* The bar under the Play fretboard only appears when it has something to show. */
+.fret-bottom:not(:has(> :not([hidden]))) { display: none; }
+
+/* Choices inside a group keep normal case; only the group heading is engraved. */
+@supports selector(select::picker(select)) and (appearance: base-select) {
+  .control select optgroup option { font: 600 .8125rem/1.2 'Segoe UI', Tahoma, system-ui, sans-serif; letter-spacing: normal; text-transform: none; }
+  .exercise-toolbar .control select optgroup option, .exercise-toolbar .control select option { font: 700 .76rem/1.2 var(--mono); }
+}
+
+@media (max-width: 560px) {
+  .exercise-toolbar .exercise-picker select, .exercise-toolbar .control select, .exercise-toolbar #practice-root, .exercise-toolbar #practice-scale { width: 100%; }
+  .exercise-toolbar .control { flex: 1 1 100%; }
+  .practice-key .control { flex: 1 1 40%; }
+  .toolbar-mode .practice-mode, .toolbar-field .practice-metronome { flex: 1; }
+  .toolbar-mode + .toolbar-field { flex: 1 1 auto; }
+}

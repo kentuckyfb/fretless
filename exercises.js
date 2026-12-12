@@ -314,7 +314,7 @@ export function setupExercises(sound) {
     const count = positionCount(scale);
     if (settings.position >= count) settings.position = 0;
     positionSelect.replaceChildren(...Array.from({ length: count }, (_, i) =>
-      new Option(`Position ${i + 1} · fr ${Math.min(...scalePosition(root, scale, tuning, i).map(note => note.fret))}`, i)));
+      new Option(`Pos ${i + 1} · fret ${Math.min(...scalePosition(root, scale, tuning, i).map(note => note.fret))}`, i)));
     positionSelect.value = settings.position;
     stringSelect.replaceChildren(...TUNINGS[tuning].midi.map((midi, i) => new Option(`String ${i + 1} · ${i ? NOTES[pc(midi)] : NOTES[pc(midi)].toLowerCase()}`, i)));
     stringSelect.value = settings.string;
@@ -475,6 +475,15 @@ export function setupExercises(sound) {
   }
 
   // ---------- Readouts ----------
+  // A changed reading flickers in like a phosphor screen redrawing.
+  function setReadout(node, text) {
+    if (node.textContent === text) return;
+    node.textContent = text;
+    node.classList.remove('lcd-refresh');
+    void node.offsetWidth;
+    node.classList.add('lcd-refresh');
+  }
+
   function paintStats() {
     const free = drill().kind === 'free';
     const attempts = stats.hits + stats.misses;
@@ -517,17 +526,18 @@ export function setupExercises(sound) {
     const free = item.kind === 'free';
     const keyed = !['finger', 'open'].includes(item.kind);
     choice.title = item.detail;
+    el('exercise-index').textContent = String(Math.max(0, choice.selectedIndex) + 1).padStart(2, '0');
     const target = el('exercise-note');
     const location = el('exercise-location');
     const degree = !free && current && keyed && !complete ? degreeOf(current.midi ?? current.pitchClass, root, scale) : null;
     if (free) {
-      target.textContent = listening ? '♪' : '—';
+      setReadout(target, listening ? '♪' : '—');
       location.textContent = listening ? 'Play anything in the key' : 'Turn on Listen to follow your playing';
     } else if (complete) {
-      target.textContent = '✓';
+      setReadout(target, '✓');
       location.textContent = 'Drill complete';
     } else if (current) {
-      target.textContent = current.midi === null ? NOTES[current.pitchClass] : pitchName(current.midi);
+      setReadout(target, current.midi === null ? NOTES[current.pitchClass] : pitchName(current.midi));
       const fields = current.midi === null ? [['String', 'Any'], ['Fret', 'Any']]
         : [['String', current.string + 1], ['Fret', current.fret || 'Open']];
       if (current.midi !== null && current.fret && Number.isInteger(current.finger)) fields.push(['Finger', current.finger]);
@@ -689,12 +699,12 @@ export function setupExercises(sound) {
     const heard = el('heard-note');
     const heardDegree = el('heard-degree');
     if (pitches.length) {
-      heard.textContent = pitches.map(pitchName).join(' ');
+      setReadout(heard, pitches.map(pitchName).join(' '));
       const d = keyed ? degreeOf(pitches.at(-1), root, scale) : null;
       heardDegree.textContent = keyed ? (d ? `Degree ${d}` : 'Outside the key') : '';
       heardDegree.dataset.state = keyed ? (d ? 'in' : 'out') : '';
     } else {
-      heard.textContent = '—';
+      setReadout(heard, '—');
       heardDegree.textContent = listening ? 'Listening…' : 'Listen is off';
       heardDegree.dataset.state = '';
     }

@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node server.mjs",
-    "test": "node --test audio-analysis.test.js fretboard.test.js"
+    "test": "node --test audio-analysis.test.js fretboard.test.js site.test.js"
   },
   "engines": {
     "node": ">=20"

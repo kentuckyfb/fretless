@@ -15,14 +15,20 @@ const day = 24 * 60 * 60 * 1000;
 const shortTtl = 15 * 60 * 1000;
 const sourceTtl = data => (Array.isArray(data) ? data.length : data) ? day : shortTtl;
 
-export function send(response, status, body, mime = 'application/json') {
+export function send(response, status, body, mime = 'application/json', cache = 'no-store') {
   response.writeHead(status, {
     'Content-Type': mime.startsWith('font/') ? mime : `${mime}; charset=utf-8`,
-    'Cache-Control': 'no-store',
+    'Cache-Control': cache,
     'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
   });
   response.end(body);
 }
+
+// Catalog answers are public and change slowly: browsers keep them for an hour and
+// the CDN for a day. Empty answers are retried sooner.
+const sendFound = (response, data, found) => send(response, 200, JSON.stringify(data), 'application/json',
+  found ? 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800' : 'public, max-age=300, s-maxage=900');
 
 async function getCatalog(origin, path) {
   if (origin === musicBrainz) {
@@ -163,7 +169,7 @@ export default async function handleCatalog(request, response) {
       const query = normalizeSearch(supplied);
       if (!query || supplied.length > 120) return send(response, 400, JSON.stringify({ error: 'Enter a song title or artist (up to 120 characters).' }));
       const matches = await cachedCatalog(`search:v2:${query}`, () => searchTracks(query), sourceTtl);
-      return send(response, 200, JSON.stringify(matches));
+      return sendFound(response, matches, matches.length > 0);
     }
 
     if (url.pathname === '/api/key') {
@@ -172,10 +178,12 @@ export default async function handleCatalog(request, response) {
       const mbid = url.searchParams.get('mbid')?.toLowerCase();
       if (trackId && /^\d{1,15}$/.test(trackId) && !isrc && !mbid) {
         const trackIsrc = await deezerIsrc(trackId);
-        return send(response, 200, JSON.stringify({ sources: trackIsrc ? await keySources(trackIsrc) : [] }));
+        const sources = trackIsrc ? await keySources(trackIsrc) : [];
+        return sendFound(response, { sources }, sources.length > 0);
       }
       if ((!validIsrc(isrc) && !validMbid(mbid)) || (isrc && !validIsrc(isrc)) || (mbid && !validMbid(mbid))) return send(response, 400, JSON.stringify({ error: 'Invalid recording ID.' }));
-      return send(response, 200, JSON.stringify({ sources: await keySources(isrc, mbid) }));
+      const sources = await keySources(isrc, mbid);
+      return sendFound(response, { sources }, sources.length > 0);
     }
 
     if (url.pathname === '/api/video') {
@@ -189,7 +197,7 @@ export default async function handleCatalog(request, response) {
       }
       const cacheId = mbid || isrc || track || `${title}|${artist}`;
       const videoId = await cachedCatalog(`video:${cacheId}`, () => recordingVideo(mbid, isrc, track, title, artist), sourceTtl);
-      return send(response, 200, JSON.stringify({ videoId }));
+      return sendFound(response, { videoId }, Boolean(videoId));
     }
   } catch (error) {
     const message = url.pathname === '/api/key' ? 'Key lookup unavailable for this recording. Try again or choose a root manually.'
